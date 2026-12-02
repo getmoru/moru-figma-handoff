@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+case "${1:-}" in
+    extract) script=figma-handoff.py ;;
+    validate) script=figma_validate.py ;;
+    smoke) script=live_smoke.py ;;
+    --version) cat "$root/VERSION"; exit 0 ;;
+    -h|--help|'')
+        printf '%s\n' 'Usage: moru-figma-handoff {extract|validate|smoke} [arguments]'
+        exit 0
+        ;;
+    *)
+        printf '%s\n' 'Unknown command. Run moru-figma-handoff --help.' >&2
+        exit 2
+        ;;
+esac
+shift
+exec python3 -B "$root/scripts/figma-handoff/$script" "$@"
