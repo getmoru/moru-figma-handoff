@@ -1,0 +1,116 @@
+//! owner: PythonText; allowed imports: std, serde JSON and generated Unicode tables;
+//! forbidden imports: runtime Python/process/network; callers/tests: manifest validators,
+//! CLI adapters and subject tests; verification: exhaustive scalar golden digest.
+use std::fmt::Write;
+#[path = "python_utf8.rs"]
+mod utf8;
+pub(crate) use utf8::PythonUtf8;
+include!("python_text_contract.inc");
+
+pub(crate) struct PythonText;
+impl PythonText {
+    pub(crate) fn json_ascii(text: &str) -> Option<String> {
+        let escaped = serde_json::to_string(text).ok()?;
+        Some(Self::escape_json_unicode(&escaped))
+    }
+
+    pub(crate) fn escape_json_unicode(escaped: &str) -> String {
+        let mut result = String::new();
+        for character in escaped.chars() {
+            if character >= '\u{7f}' {
+                for unit in character.encode_utf16(&mut [0; 2]) {
+                    write!(result, "\\u{unit:04x}").unwrap();
+                }
+            } else {
+                result.push(character);
+            }
+        }
+        result
+    }
+
+    pub(crate) fn repr(value: &str) -> String {
+        Self::repr_codepoints(value.chars().map(u32::from), value.len())
+    }
+
+    pub(crate) fn repr_utf8_surrogateescape(value: &[u8]) -> String {
+        let points = value.utf8_chunks().flat_map(|chunk| {
+            chunk
+                .valid()
+                .chars()
+                .map(u32::from)
+                .chain(chunk.invalid().iter().map(|byte| 0xdc00 + u32::from(*byte)))
+        });
+        Self::repr_codepoints(points, value.len())
+    }
+
+    fn repr_codepoints(points: impl Iterator<Item = u32> + Clone, byte_len: usize) -> String {
+        let quote = if points.clone().any(|point| point == u32::from('\''))
+            && !points.clone().any(|point| point == u32::from('"'))
+        {
+            '"'
+        } else {
+            '\''
+        };
+        let mut output = String::with_capacity(byte_len + 2);
+        output.push(quote);
+        for point in points {
+            match char::from_u32(point) {
+                Some('\\') => output.push_str("\\\\"),
+                Some('\t') => output.push_str("\\t"),
+                Some('\n') => output.push_str("\\n"),
+                Some('\r') => output.push_str("\\r"),
+                Some(c) if c == quote => {
+                    output.push('\\');
+                    output.push(c);
+                }
+                Some(c) if Self::printable(c) => output.push(c),
+                _ => {
+                    if point <= 0xff {
+                        write!(output, "\\x{point:02x}").unwrap();
+                    } else if point <= 0xffff {
+                        write!(output, "\\u{point:04x}").unwrap();
+                    } else {
+                        write!(output, "\\U{point:08x}").unwrap();
+                    }
+                }
+            }
+        }
+        output.push(quote);
+        output
+    }
+    pub(crate) fn decimal(character: char) -> bool {
+        Self::contains(DECIMAL, character)
+    }
+    #[cfg(test)]
+    pub(crate) fn decimal_value(character: char) -> Option<u8> {
+        let cp = character as u32;
+        let index = DECIMAL.partition_point(|(_, end)| *end < cp);
+        let (start, _) = DECIMAL.get(index)?;
+        (cp >= *start).then(|| ((cp - start) % 10) as u8)
+    }
+    #[cfg(test)]
+    pub(crate) fn whitespace(character: char) -> bool {
+        Self::contains(WHITESPACE, character)
+    }
+    #[cfg(test)]
+    pub(crate) fn word(character: char) -> bool {
+        if character.is_ascii() {
+            character.is_ascii_alphanumeric() || character == '_'
+        } else {
+            Self::contains(WORD, character)
+        }
+    }
+    pub(crate) fn printable(character: char) -> bool {
+        Self::contains(PRINTABLE, character)
+    }
+    fn contains(ranges: &[(u32, u32)], character: char) -> bool {
+        let codepoint = character as u32;
+        let index = ranges.partition_point(|(_, end)| *end < codepoint);
+        ranges
+            .get(index)
+            .is_some_and(|(start, _)| *start <= codepoint)
+    }
+}
+#[cfg(test)]
+#[path = "python_text_tests.rs"]
+mod tests;

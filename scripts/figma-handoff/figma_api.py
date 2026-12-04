@@ -6,12 +6,15 @@ import ipaddress
 import json
 import os
 import socket
+import subprocess
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+from figma_native_probe import standalone_binary
 
 
 API_BASE_URL = "https://api.figma.com/v1"
@@ -44,8 +47,18 @@ class FigmaApi:
         self._timeout = timeout
         self._retries = retries
         self._max_download_bytes = max_download_bytes
+        self._native = None
+        if (os.environ.get("MORU_FIGMA_USE_RUST_HTTP") == "1"
+                and os.environ.get("MORU_LAUNCHER_BACKEND") != "python"):
+            self._native = standalone_binary(Path(__file__).resolve().parents[2])
 
     def get_json(self, url: str) -> dict[str, Any]:
+        if self._native is not None:
+            receipt = _request_native(self, "api", url, {"token": self._token})
+            result = receipt.get("data")
+            if isinstance(result, dict):
+                return result
+            raise RuntimeError("Figma API returned a non-object JSON response.")
         _validate_api_url(url)
         request = urllib.request.Request(
             url,
@@ -76,10 +89,17 @@ class FigmaApi:
         raise AssertionError("unreachable")
 
     def download(self, url: str, output_path: Path, expected_format: str | None = None) -> None:
-        _validate_public_https_url(url)
         image_format = (expected_format or output_path.suffix.lstrip(".")).lower()
         if image_format == "jpeg":
             image_format = "jpg"
+        if self._native is not None:
+            receipt = _request_native(self, "asset", url, {
+                "output": str(output_path), "format": image_format, "maxBytes": self._max_download_bytes,
+            })
+            if receipt.get("downloaded") is True:
+                return
+            raise RuntimeError("Figma asset download failed (invalid native response).")
+        _validate_public_https_url(url)
         if image_format not in {"png", "jpg", "svg", "pdf"}:
             raise RuntimeError("Unsupported rendered asset format.")
 
@@ -109,6 +129,40 @@ class FigmaApi:
                 raise RuntimeError("Figma asset download failed (network error).") from error
             except OSError as error:
                 raise RuntimeError("Figma asset download failed (filesystem error).") from error
+
+    def native_flow(self, file_key: str, start: str, depth: int) -> dict[str, Any] | None:
+        if self._native is None:
+            return None
+        receipt = _request_native(self, "flow", "", {
+            "fileKey": file_key, "startNodeId": start, "maxFlowDepth": depth, "token": self._token,
+        })
+        flow = receipt.get("flow")
+        if (not isinstance(flow, dict)
+                or not all(type(flow.get(key)) is list for key in ("raw", "edges", "warnings"))
+                or not all(type(flow.get(key)) is dict for key in ("documents", "styles", "componentIndex"))):
+            raise RuntimeError("Figma API failed (invalid native flow response).")
+        return flow
+
+
+def _request_native(self, mode: str, url: str, fields: dict[str, Any]) -> dict[str, Any]:
+    request = {"mode": mode, "url": url, "timeout": self._timeout, "retries": self._retries, **fields}
+    prefix = "Figma asset download" if mode == "asset" else "Figma API"
+    timeout = None if mode == "flow" else (self._timeout * 6 + 8) * (self._retries + 1) + 5
+    try:
+        completed = subprocess.run(
+            [str(self._native), "--figma-request"], input=json.dumps(request).encode("utf-8"),
+            capture_output=True, env={}, timeout=timeout,
+        )
+        receipt = json.loads(completed.stdout) if completed.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError, RecursionError):
+        receipt = None
+    if not isinstance(receipt, dict):
+        raise RuntimeError(f"{prefix} failed (invalid native response).")
+    if type(receipt.get("status")) is int:
+        raise RuntimeError(f"{prefix} failed ({receipt['status']}).")
+    if isinstance(receipt.get("error"), str):
+        raise RuntimeError(receipt["error"])
+    return receipt
 
 
 class _SameOriginRedirectHandler(urllib.request.HTTPRedirectHandler):

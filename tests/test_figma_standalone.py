@@ -14,11 +14,15 @@ import unittest
 from pathlib import Path
 
 from figma_api import USER_AGENT
+from figma_native_probe import request
+from figma_summary import build_summary
 
 
 TOOL_DIR = Path(__file__).resolve().parents[1] / "scripts" / "figma-handoff"
 CLI = TOOL_DIR / "figma-handoff.py"
 LIVE_SMOKE = TOOL_DIR / "live_smoke.py"
+ROOT = TOOL_DIR.parent.parent
+NATIVE = ROOT / "target/debug/moru-figma-handoff-native"
 
 
 def _load_cli_module():
@@ -33,6 +37,57 @@ def _load_cli_module():
 
 
 class StandaloneCliTests(unittest.TestCase):
+    @unittest.skipUnless(NATIVE.is_file(), "run cargo test first to build the standalone native CLI")
+    def test_public_launcher_uses_native_validation_and_plan(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            python = root / "python3"
+            python.write_text("#!/bin/sh\nexit 99\n", encoding="utf-8")
+            python.chmod(0o700)
+            env = {**os.environ, "PATH": f"{root}:/usr/bin:/bin"}
+            args = ["--url", "https://www.figma.com/design/FILE/Example?node-id=1-2",
+                    "--name", "Portable screen", "--dry-run"]
+            reference = subprocess.run([sys.executable, str(CLI), *args], cwd=root, capture_output=True, check=True)
+            native = subprocess.run([str(ROOT / "moru-figma-handoff"), "extract", *args], cwd=root, env=env,
+                                    capture_output=True, check=True)
+            self.assertEqual(reference.stdout, native.stdout)
+
+            summary = root / "summary.json"
+            summary.write_text('{"schemaVersion":0}', encoding="utf-8")
+            reference = subprocess.run([sys.executable, str(TOOL_DIR / "figma_validate.py"), str(summary)],
+                                       capture_output=True)
+            native = subprocess.run([str(ROOT / "moru-figma-handoff"), "validate", str(summary)], env=env,
+                                    capture_output=True)
+            self.assertEqual((reference.returncode, reference.stdout, reference.stderr),
+                             (native.returncode, native.stdout, native.stderr))
+
+    @unittest.skipUnless(NATIVE.is_file(), "run cargo test first to build the standalone native CLI")
+    def test_live_smoke_projection_matches_python_on_an_existing_bundle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "summary").mkdir()
+            (root / "frames").mkdir()
+            (root / "frames/fixture.png").write_bytes(
+                b"\x89PNG\r\n\x1a\n" + bytes(8) + (4).to_bytes(4, "big") + (3).to_bytes(4, "big")
+            )
+            summary = build_summary(
+                file_key="fixture", start_node_id="1:2", source_url=None,
+                node_documents={"1:2": {"id": "1:2", "name": "Frame", "type": "FRAME",
+                                        "absoluteBoundingBox": {"x": 0, "y": 0, "width": 4, "height": 3}}},
+                flow_edges=[], image_paths={"1:2": "frames/fixture.png"}, named_styles={},
+                style_node_details={}, variables={}, file_styles={}, warnings=[],
+            )
+            (root / "summary/design-summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            reference = subprocess.run(
+                [sys.executable, str(LIVE_SMOKE), "--moru-inspect-bundle", str(root), "1", "1.0"],
+                capture_output=True, check=True,
+            )
+            native = request("figma-smoke-file-result", {
+                "bundle_root": str(root), "quick": True, "scale": 1.0,
+            }, str(LIVE_SMOKE))
+            self.assertIsNotNone(native)
+            self.assertEqual(json.loads(reference.stdout), native)
+
     def test_dry_run_works_from_an_unrelated_working_directory(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             result = subprocess.run(

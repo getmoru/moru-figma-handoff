@@ -32,6 +32,16 @@ class FigmaFlowFetcher:
         dict[str, dict[str, Any]],
         dict[str, dict[str, Any]],
     ]:
+        native = getattr(self._api, "native_flow", None)
+        if native is not None:
+            try:
+                flow = native(file_key, start_node_id, max_flow_depth)
+            except RuntimeError as error:
+                warnings.append(str(error))
+                return [], {}, [], {}, {"components": {}, "componentSets": {}}
+            if flow is not None:
+                warnings.extend(flow["warnings"])
+                return flow["raw"], flow["documents"], flow["edges"], flow["styles"], flow["componentIndex"]
         visited: set[str] = set()
         pending = [start_node_id]
         raw_responses: list[dict[str, Any]] = []

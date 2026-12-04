@@ -11,6 +11,7 @@ import json
 import math
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 
@@ -78,6 +79,10 @@ def request(operation, value, source_file):
     if os.environ.get("MORU_LAUNCHER_BACKEND") == "python":
         return None
     root = Path(source_file).resolve().parent.parent.parent
+    if operation in ("figma-bundle-prepare", "figma-smoke-file-result"):
+        standalone = _standalone_projection(root, operation, value)
+        if standalone is not None:
+            return standalone
     transport = root / "scripts/support/native_probe_transport.py"
     if not transport.is_file() or transport.resolve() != transport:
         return None
@@ -108,6 +113,36 @@ def request(operation, value, source_file):
     payload.update(source_root=str(root),
                    python_profile=f"{sys.implementation.name}:{sys.hexversion}:{sys.getrecursionlimit()}:{digits}")
     return module.NativeProbe.request("--completion-probe", operation, payload)
+
+
+def standalone_binary(root):
+    name = "moru-figma-handoff-native"
+    candidates = (root / name, root / "target/release" / name, root / "target/debug" / name)
+    return next((path for path in candidates if path.is_file() and os.access(path, os.X_OK)), None)
+
+
+def _standalone_projection(root, operation, value):
+    executable = standalone_binary(root)
+    if executable is None:
+        return None
+    text = _summary_text(value)
+    if text is None:
+        return None
+    option = {
+        "figma-bundle-prepare": "--bundle-prepare",
+        "figma-smoke-file-result": "--smoke-inspect",
+    }[operation]
+    try:
+        result = subprocess.run(
+            [str(executable), option], input=text.encode("ascii"),
+            capture_output=True, timeout=5, env={},
+        )
+        if result.returncode == 0 and len(result.stdout) <= 16 * 1024 * 1024:
+            reply = json.loads(result.stdout)
+            return reply if type(reply) is dict else None
+    except (OSError, subprocess.TimeoutExpired, ValueError, RecursionError):
+        pass
+    return None
 
 
 def request_text_rows(operation, nodes, source_file):

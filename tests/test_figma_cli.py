@@ -19,6 +19,37 @@ from figma_cli import FigmaHandoffCli
 
 
 class FigmaCliFailureTests(unittest.TestCase):
+    def test_live_extract_uses_native_flow_receipt_and_still_writes_bundle(self) -> None:
+        calls = []
+
+        def request(client, mode, url, fields):
+            calls.append(mode)
+            if mode == "flow":
+                self.assertEqual(fields["startNodeId"], "1:2")
+                return {"flow": {
+                    "raw": [{"nodes": {}}], "edges": [], "styles": {},
+                    "warnings": ["fixture flow warning"],
+                    "componentIndex": {"components": {}, "componentSets": {}},
+                    "documents": {"1:2": {"id": "1:2", "type": "FRAME", "name": "Fixture",
+                        "absoluteBoundingBox": {"x": 0, "y": 0, "width": 12, "height": 9}}},
+                }}
+            self.assertEqual(mode, "api")
+            return {"data": {}}
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {
+            "FIGMA_TOKEN": "synthetic-token", "MORU_FIGMA_USE_RUST_HTTP": "1", "MORU_LAUNCHER_BACKEND": "native",
+        }), mock.patch("figma_api.standalone_binary", return_value=Path("/fixture/native")), mock.patch(
+            "figma_api._request_native", autospec=True, side_effect=request
+        ), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = FigmaHandoffCli().run([
+                "--file-key", "fixture", "--node-id", "1-2", "--name", "fixture", "--out", tmp, "--no-images",
+            ])
+            summary = json.loads((Path(tmp) / "fixture/summary/design-summary.json").read_text())
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, ["flow", "api", "api"])
+        self.assertEqual(summary["screens"][0]["id"], "1:2")
+        self.assertIn("fixture flow warning", summary["warnings"])
+
     def test_failed_authenticated_fetch_reports_safe_cause(self) -> None:
         cases = (
             (

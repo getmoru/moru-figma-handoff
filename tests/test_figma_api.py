@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import io
+import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -47,6 +50,36 @@ class _Opener:
 
 
 class FigmaApiSecurityTests(unittest.TestCase):
+    def test_native_bridge_keeps_api_token_off_argv_and_out_of_asset_requests(self) -> None:
+        with mock.patch.dict(os.environ, {"MORU_FIGMA_USE_RUST_HTTP": "1", "MORU_LAUNCHER_BACKEND": "native"}), mock.patch(
+            "figma_api.standalone_binary", return_value=Path("/fixture/moru-figma-handoff-native")
+        ), mock.patch(
+            "figma_api.subprocess.run",
+            side_effect=[
+                subprocess.CompletedProcess([], 0, b'{"data":{"nodes":{}}}', b""),
+                subprocess.CompletedProcess([], 0, b'{"downloaded":true}', b""),
+            ],
+        ) as run:
+            client = FigmaApi("synthetic-token", timeout=5)
+            self.assertEqual(client.get_json("https://api.figma.com/v1/files/FILE"), {"nodes": {}})
+            client.download("https://asset.example/figure", Path("frames/figure.png"))
+
+        api, asset = run.call_args_list
+        self.assertEqual(api.args[0], ["/fixture/moru-figma-handoff-native", "--figma-request"])
+        self.assertEqual(api.kwargs["env"], {})
+        self.assertEqual(json.loads(api.kwargs["input"])["token"], "synthetic-token")
+        self.assertNotIn("token", json.loads(asset.kwargs["input"]))
+
+    def test_native_failed_request_is_never_replayed_through_legacy_transport(self) -> None:
+        with mock.patch.dict(os.environ, {"MORU_FIGMA_USE_RUST_HTTP": "1", "MORU_LAUNCHER_BACKEND": "native"}), mock.patch(
+            "figma_api.standalone_binary", return_value=Path("/fixture/moru-figma-handoff-native")
+        ), mock.patch("figma_api.subprocess.run", return_value=subprocess.CompletedProcess(
+            [], 0, b'{"status":403}', b"private error text"
+        )), mock.patch("figma_api.urllib.request.build_opener") as opener:
+            with self.assertRaisesRegex(RuntimeError, r"^Figma API failed \(403\)\.$"):
+                FigmaApi("synthetic-token", timeout=1).get_json("https://api.figma.com/v1/files/FILE")
+        opener.assert_not_called()
+
     def test_authenticated_redirect_rejects_cross_origin_before_forwarding_token(self) -> None:
         request = urllib.request.Request(
             "https://api.figma.com/v1/files/FILE",

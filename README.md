@@ -1,6 +1,20 @@
 # Moru Figma Handoff
 
-Export Figma frames, assets and implementation measurements into a bundle your team can share and validate. Requires Python 3.9+ and a shell on macOS or Linux.
+Export Figma frames, assets and implementation measurements into a bundle your team can share and validate.
+
+## Native commands from source
+
+```sh
+cargo build --locked
+./moru-figma-handoff extract --url '<FIGMA_URL_WITH_NODE_ID>' --name screen --dry-run
+./moru-figma-handoff validate .figma-handoff-work/screen/summary/design-summary.json
+```
+
+The source launcher uses the Rust binary for offline plans and validation when
+available. Live runs use it for Figma HTTPS requests, prototype-flow fetches,
+asset downloads, bundle report preparation and smoke inspection. The remaining
+extraction and rendering orchestration still needs Python 3.9 or newer. The Rust transport connects
+directly to approved HTTPS destinations and does not use environment proxies.
 
 ## Download
 
@@ -27,6 +41,8 @@ Dry runs and validation work offline without a token. Live extraction needs a Fi
 
 Bundles contain an implementation JSON summary, Markdown overview, manifest, and available rendered frames and assets. See the [artifact schema](scripts/figma-handoff/docs/design-summary-schema.md) and [fidelity limits](scripts/figma-handoff/docs/fidelity-and-limits.md).
 
-The optional [agent skill](skills/figma-handoff/SKILL.md) uses the downloaded CLI. Run `python3 -B -m unittest discover -s tests -p 'test_figma_*.py'` to verify a source checkout.
+The optional [agent skill](skills/figma-handoff/SKILL.md) uses the downloaded CLI.
+Run `cargo test --locked` and `python3 -B -m unittest discover -s tests -p 'test_figma_*.py'`
+to check the native commands and reference implementation with local fixtures.
 
 Releases use SemVer tags such as `v0.1.0`; each archive is built from the tagged commit. The initial release uses the standalone Python engine.
