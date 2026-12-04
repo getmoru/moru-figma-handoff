@@ -14,6 +14,7 @@ mod figma_http;
 mod figma_http_asset;
 mod figma_http_origin;
 mod figma_plan;
+mod figma_render_batches;
 mod figma_validation;
 mod figma_validation_report;
 mod python_input_file;

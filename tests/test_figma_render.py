@@ -6,12 +6,13 @@ import threading
 import unittest
 import urllib.parse
 from pathlib import Path
+from unittest import mock
 
 
 TOOL_DIR = Path(__file__).resolve().parents[1] / "scripts" / "figma-handoff"
 sys.path.insert(0, str(TOOL_DIR))
 
-from figma_render import FigmaRenderer
+from figma_render import FigmaApi, FigmaRenderer
 
 
 class _RenderApi:
@@ -120,6 +121,43 @@ class FigmaRendererTests(unittest.TestCase):
 
         self.assertEqual(len(result), 201)
         self.assertEqual(len(api.downloads), 201)
+
+    def test_native_render_batches_preserve_order_and_do_not_replay_requests(self) -> None:
+        api = FigmaApi("offline-fixture", 1)
+        api._native = Path("offline-native")
+        nodes = [f"5:{index}" for index in range(201)]
+        with tempfile.TemporaryDirectory() as temporary:
+            output, raw = self._directories(temporary)
+            native = mock.patch("figma_api._request_native")
+            single = mock.patch.object(api, "get_json")
+            download = mock.patch.object(api, "download", side_effect=_RenderApi().download)
+            with native as request, single as single_request, download:
+                request.return_value = {"batches": [
+                    {"images": {"5-0": "https://cdn.example/5-0.svg", "5:1": None}},
+                    {"malformed": True},
+                    {"error": "Figma API failed (429)."},
+                ]}
+                warnings: list[str] = []
+                renderer = FigmaRenderer(api)
+                result = renderer.render_nodes("FILE", nodes, {}, output, raw, "svg", 1.0, warnings)
+                request.assert_called_once()
+                _, mode, _, fields = request.call_args.args
+                self.assertEqual(mode, "render-batches")
+                queries = [urllib.parse.parse_qs(urllib.parse.urlsplit(url).query) for url in fields["urls"]]
+                self.assertEqual([len(query["ids"][0].split(",")) for query in queries], [100, 100, 1])
+                self.assertEqual(list(result), ["5:0"])
+                self.assertEqual(warnings, [
+                    "Render API returned a malformed images object.",
+                    "Render API failed: Figma API failed (429).",
+                    "Figma did not render image for node 5:1.",
+                ])
+
+                request.return_value = {"batches": []}
+                warnings.clear()
+                self.assertEqual(renderer.render_nodes("FILE", nodes, {}, output, raw, "svg", 1.0, warnings), {})
+                self.assertEqual(warnings, ["Render API failed: Figma API failed (invalid native render response)."] * 3)
+                self.assertEqual(request.call_count, 2)
+                single_request.assert_not_called()
 
     def test_invalid_render_node_id_is_rejected_before_path_creation(self) -> None:
         api = _RenderApi()

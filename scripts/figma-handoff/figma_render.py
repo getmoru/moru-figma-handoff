@@ -6,7 +6,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from figma_api import API_BASE_URL, FigmaApi
+from figma_api import API_BASE_URL, FigmaApi, native_render_batches
 from figma_util import normalize_node_id, slugify, write_json
 
 
@@ -149,30 +149,42 @@ def _render_image_ids(
         for index in range(0, len(normalized_ids), _IMAGES_API_BATCH_SIZE)
     ]
 
-    def resolve(batch: list[str]) -> tuple[dict[str, str | None], str | None]:
+    def render_url(batch: list[str]) -> str:
         query = {"ids": ",".join(batch), "format": image_format}
         if image_format in {"png", "jpg"}:
             query["scale"] = str(scale)
+        return f"{API_BASE_URL}/images/{file_key}?{urllib.parse.urlencode(query)}"
+
+    def resolve(url: str) -> dict[str, Any]:
         try:
-            response = api.get_json(
-                f"{API_BASE_URL}/images/{file_key}?{urllib.parse.urlencode(query)}"
-            )
+            response = api.get_json(url)
         except RuntimeError as error:
-            return {}, f"Render API failed: {error}"
+            return {"error": str(error)}
         images = response.get("images", {})
         if not isinstance(images, dict):
-            return {}, "Render API returned a malformed images object."
-        return {
-            normalize_node_id(str(node_id)): url if isinstance(url, str) else None
-            for node_id, url in images.items()
-        }, None
+            return {"malformed": True}
+        return {"images": images}
+
+    urls = [render_url(batch) for batch in batches]
+    try:
+        responses = native_render_batches(api, urls) if type(api) is FigmaApi else None
+    except RuntimeError as error:
+        responses = [{"error": str(error)}] * len(urls)
+    if responses is None:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(_RENDER_WORKERS, len(urls))) as pool:
+            responses = list(pool.map(resolve, urls))
 
     image_urls: dict[str, str | None] = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(_RENDER_WORKERS, len(batches))) as pool:
-        for images, error in pool.map(resolve, batches):
-            if error:
-                warnings.append(error)
-            image_urls.update(images)
+    for response in responses:
+        if "error" in response:
+            warnings.append(f"Render API failed: {response['error']}")
+        elif "malformed" in response:
+            warnings.append("Render API returned a malformed images object.")
+        else:
+            image_urls.update({
+                normalize_node_id(str(node_id)): url if isinstance(url, str) else None
+                for node_id, url in response["images"].items()
+            })
     write_json(
         raw_dir / response_filename,
         {node_id: {"rendered": bool(url)} for node_id, url in image_urls.items()},

@@ -2,7 +2,10 @@
 //! URL policy and asset publisher; forbidden imports: credential files,
 //! provider mutations and caller transcripts; callers/tests: native bridge;
 //! verification: redirect, retry and validation fixtures.
-use crate::{figma_flow::FigmaFlow, figma_http_asset::AssetFormat, figma_http_origin::Origin};
+use crate::{
+    figma_flow::FigmaFlow, figma_http_asset::AssetFormat, figma_http_origin::Origin,
+    figma_render_batches,
+};
 use serde_json::{json, Value};
 use std::{
     io::Read,
@@ -54,6 +57,10 @@ impl FigmaHttp {
         };
         match mode {
             "flow" => http.flow(input),
+            "render-batches" => {
+                let token = input["token"].as_str().ok_or("Missing Figma token.")?;
+                figma_render_batches::resolve(&input["urls"], |url| http.get_json(url, token))
+            }
             "api" => http.get_json(
                 url()?,
                 input["token"].as_str().ok_or("Missing Figma token.")?,

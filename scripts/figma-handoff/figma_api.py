@@ -144,10 +144,27 @@ class FigmaApi:
         return flow
 
 
+def native_render_batches(api: FigmaApi, urls: list[str]) -> list[dict[str, Any]] | None:
+    if api._native is None or not 1 <= len(urls) <= 16 or sum(map(len, urls)) > 128 * 1024:
+        return None
+    receipt = _request_native(api, "render-batches", "", {"urls": urls, "token": api._token})
+    batches = receipt.get("batches")
+    if (type(batches) is not list or len(batches) != len(urls)
+            or any(type(batch) is not dict or not (
+                set(batch) == {"images"} and type(batch["images"]) is dict
+                or set(batch) == {"error"} and type(batch["error"]) is str
+                or set(batch) == {"malformed"} and batch["malformed"] is True
+            ) for batch in batches)):
+        raise RuntimeError("Figma API failed (invalid native render response).")
+    return batches
+
+
 def _request_native(self, mode: str, url: str, fields: dict[str, Any]) -> dict[str, Any]:
     request = {"mode": mode, "url": url, "timeout": self._timeout, "retries": self._retries, **fields}
     prefix = "Figma asset download" if mode == "asset" else "Figma API"
     timeout = None if mode == "flow" else (self._timeout * 6 + 8) * (self._retries + 1) + 5
+    if mode == "render-batches":
+        timeout *= (len(fields["urls"]) + 3) // 4
     try:
         completed = subprocess.run(
             [str(self._native), "--figma-request"], input=json.dumps(request).encode("utf-8"),
