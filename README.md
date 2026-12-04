@@ -12,8 +12,8 @@ cargo build --locked
 
 The source launcher uses the Rust binary for offline plans and validation when
 available. Live runs use it for Figma HTTPS requests, prototype-flow fetches,
-asset downloads, bundle report preparation and smoke inspection. The remaining
-extraction and rendering orchestration still needs Python 3.9 or newer. The Rust transport connects
+asset downloads, bundle report preparation and smoke orchestration. Extraction
+and rendering still need Python 3.9 or newer. The Rust transport connects
 directly to approved HTTPS destinations and does not use environment proxies.
 
 ## Download

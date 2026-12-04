@@ -3,6 +3,7 @@
 //! public launcher and native CLI fixtures; verification: offline CLI tests.
 mod bundle_directory;
 mod cli_plan;
+mod cli_smoke;
 mod cli_validate;
 mod figma_bundle_manifest;
 mod figma_coverage;
@@ -40,6 +41,7 @@ fn main() -> ExitCode {
     let command = args.next();
     let tail: Vec<_> = args.collect();
     let (code, output, error) = match command.as_deref().and_then(|v| v.to_str()) {
+        Some("--smoke-run") => return ExitCode::from(cli_smoke::run(&tail)),
         Some("extract") => cli_plan::run(&tail),
         Some("validate") => cli_validate::run(&tail),
         Some("--bundle-prepare") if tail.is_empty() => {

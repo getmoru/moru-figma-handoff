@@ -2,6 +2,7 @@ use serde_json::{json, Value};
 use std::{
     fs,
     io::Write,
+    os::unix::fs::PermissionsExt,
     process::{Command, Stdio},
 };
 
@@ -150,6 +151,111 @@ fn smoke_projection_checks_frame_headers_without_python() {
         .as_str()
         .unwrap()
         .contains("frames=1 (for example: (4, 3))"));
+}
+
+#[test]
+fn public_smoke_runs_extractor_once_and_removes_its_workspace() {
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path().canonicalize().unwrap();
+    let workspaces = root.join("workspaces");
+    fs::create_dir(&workspaces).unwrap();
+    fs::write(root.join("summary.json"), minimal_summary().to_string()).unwrap();
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\0\0\0\0\0".to_vec();
+    png.extend(4_u32.to_be_bytes());
+    png.extend(3_u32.to_be_bytes());
+    fs::write(root.join("frame.png"), png).unwrap();
+    let fake = root.join("python3");
+    fs::write(
+        &fake,
+        r#"#!/bin/sh
+set -eu
+case "$2" in
+  */figma-handoff.py) ;;
+  */live_smoke.py)
+    test "$3" = --moru-inspect-bundle
+    printf 'inspect\n' >> "$FIXTURE/calls"
+    printf '{"stdout":"reference inspected\\n","code":0,"after_cleanup":"reference finished\\n"}\n'
+    exit 0 ;;
+  *) exit 99 ;;
+esac
+printf 'extract\n' >> "$FIXTURE/calls"
+test "$MORU_FIGMA_USE_RUST_HTTP" = 1
+test "$3 $5 $6 $7 ${9} ${10} ${11} ${12}" = '--url --name smoke --out --scale 1.0 --token-env SMOKE_FIXTURE_TOKEN'
+if [ "${FAIL_EXTRACTION:-}" = 1 ]; then
+    printf 'fixture error\n' >&2
+    exit 17
+fi
+test "$#" = 12
+mkdir -p "$8/smoke/summary" "$8/smoke/frames"
+if [ "${REFERENCE_INSPECTION:-}" != 1 ]; then
+    cp "$FIXTURE/summary.json" "$8/smoke/summary/design-summary.json"
+fi
+cp "$FIXTURE/frame.png" "$8/smoke/frames/fixture.png"
+printf 'fixture extracted\n'
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::copy(BINARY, root.join("moru-figma-handoff-native")).unwrap();
+    let launcher = root.join("moru-figma-handoff");
+    fs::copy(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/moru-figma-handoff"),
+        &launcher,
+    )
+    .unwrap();
+    fs::set_permissions(&launcher, fs::Permissions::from_mode(0o700)).unwrap();
+    let mut command = Command::new(launcher);
+    command
+        .args([
+            "smoke",
+            "--quick",
+            "--scale=1",
+            "--token-env=SMOKE_FIXTURE_TOKEN",
+        ])
+        .env_clear()
+        .env("PATH", format!("{}:/usr/bin:/bin", root.display()))
+        .env("TMPDIR", &workspaces)
+        .env("FIXTURE", &root);
+    let run = command.output().unwrap();
+    assert!(run.status.success());
+    assert!(String::from_utf8_lossy(&run.stdout).starts_with("SKIP: SMOKE_FIXTURE_TOKEN"));
+    assert!(!root.join("calls").exists());
+    let run = command
+        .env("SMOKE_FIXTURE_TOKEN", "offline-fixture")
+        .env("FIGMA_SMOKE_URL", "https://example.invalid/offline-fixture")
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{run:?}");
+    let stdout = String::from_utf8(run.stdout).unwrap();
+    assert!(stdout.starts_with("fixture extracted\n"));
+    assert!(stdout.ends_with("LIVE SMOKE PASS ✅\n"));
+    assert_eq!(fs::read_to_string(root.join("calls")).unwrap(), "extract\n");
+    assert_eq!(fs::read_dir(&workspaces).unwrap().count(), 0);
+
+    let run = command.env("FAIL_EXTRACTION", "1").output().unwrap();
+    assert_eq!(run.status.code(), Some(1));
+    assert_eq!(run.stderr, b"fixture error\n");
+    assert!(run.stdout.ends_with(b"FAIL: tool exited non-zero\n"));
+    assert_eq!(
+        fs::read_to_string(root.join("calls")).unwrap(),
+        "extract\nextract\n"
+    );
+    assert_eq!(fs::read_dir(&workspaces).unwrap().count(), 0);
+
+    let run = command
+        .env_remove("FAIL_EXTRACTION")
+        .env("REFERENCE_INSPECTION", "1")
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{run:?}");
+    assert!(run
+        .stdout
+        .ends_with(b"reference inspected\nreference finished\n"));
+    assert_eq!(
+        fs::read_to_string(root.join("calls")).unwrap(),
+        "extract\nextract\nextract\ninspect\n"
+    );
+    assert_eq!(fs::read_dir(&workspaces).unwrap().count(), 0);
 }
 
 #[test]

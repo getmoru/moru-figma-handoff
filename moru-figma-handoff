@@ -21,7 +21,13 @@ case "${1:-}" in
         if [ -n "$native" ]; then exec "$native" "$@"; fi
         script=figma_validate.py
         ;;
-    smoke) script=live_smoke.py ;;
+    smoke)
+        if [ -n "$native" ]; then
+            shift
+            exec "$native" --smoke-run "$root" "$@"
+        fi
+        script=live_smoke.py
+        ;;
     --version) cat "$root/VERSION"; exit 0 ;;
     -h|--help|'')
         printf '%s\n' 'Usage: moru-figma-handoff {extract|validate|smoke} [arguments]'
