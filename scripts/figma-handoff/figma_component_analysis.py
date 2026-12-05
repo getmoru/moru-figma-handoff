@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from typing import Any
 
+from figma_native_probe import request as _probe
 from figma_util import iter_nodes, normalize_node_id, round_number
 
 __all__ = ["ComponentAnalysis"]
@@ -208,8 +210,24 @@ def _summarize_component_blueprints(
     return blueprints
 
 
+def _component_catalog(node_documents, component_index, included_node_ids=None):
+    receipt = _probe("figma-component-catalog", {
+        "documents": node_documents, "index": component_index,
+        "included": sorted(included_node_ids) if included_node_ids is not None else None,
+    }, __file__)
+    if type(receipt) is dict and set(receipt) == {"rows_json"} and type(receipt["rows_json"]) is str:
+        try:
+            rows = json.loads(receipt["rows_json"])
+        except (ValueError, RecursionError):
+            pass
+        else:
+            if type(rows) is list and all(type(row) is dict for row in rows):
+                return rows
+    return _summarize_components(node_documents, component_index, included_node_ids)
+
+
 class ComponentAnalysis:
     """Component catalog and blueprint analysis family."""
 
     summarize_component_blueprints = staticmethod(_summarize_component_blueprints)
-    summarize_components = staticmethod(_summarize_components)
+    summarize_components = staticmethod(_component_catalog)

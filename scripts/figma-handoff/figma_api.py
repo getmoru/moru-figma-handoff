@@ -159,10 +159,32 @@ def native_render_batches(api: FigmaApi, urls: list[str]) -> list[dict[str, Any]
     return batches
 
 
+def native_metadata(
+    api: FigmaApi, file_key: str, documents: dict[str, Any], include_fills: bool,
+) -> dict[str, Any] | None:
+    if type(api) is not FigmaApi or api._native is None:
+        return None
+    known = list(documents)
+    if len(known) > 16000 or sum(map(len, known)) > 65536:
+        return None
+    receipt = _request_native(api, "metadata", "", {
+        "fileKey": file_key, "knownNodeIds": known, "includeImageFills": include_fills, "token": api._token,
+    }).get("metadata")
+    if (type(receipt) is not dict
+            or "fills" not in receipt
+            or any(type(receipt.get(key)) is not dict for key in ("styles", "variables", "styleDetails"))
+            or (receipt.get("fills") is not None and type(receipt["fills"]) is not dict)
+            or any(type(receipt.get(key)) is not list or any(type(row) is not str for row in receipt[key])
+                   for key in ("knownStyleNodeIds", "warnings"))
+            or any(node not in documents for node in receipt["knownStyleNodeIds"])):
+        raise RuntimeError("Figma API failed (invalid native metadata response).")
+    return receipt
+
+
 def _request_native(self, mode: str, url: str, fields: dict[str, Any]) -> dict[str, Any]:
     request = {"mode": mode, "url": url, "timeout": self._timeout, "retries": self._retries, **fields}
     prefix = "Figma asset download" if mode == "asset" else "Figma API"
-    timeout = None if mode == "flow" else (self._timeout * 6 + 8) * (self._retries + 1) + 5
+    timeout = None if mode in {"flow", "metadata"} else (self._timeout * 6 + 8) * (self._retries + 1) + 5
     if mode == "render-batches":
         timeout *= (len(fields["urls"]) + 3) // 4
     try:

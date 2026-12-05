@@ -108,6 +108,44 @@ fn bundle_projection_is_available_without_a_python_process() {
     assert_eq!(report["problems"], json!([]));
     let summary: Value = serde_json::from_str(report["summary_json"].as_str().unwrap()).unwrap();
     assert_eq!(summary["warnings"], json!(["fixture warning"]));
+    let markdown = report["markdown"].as_str().unwrap();
+    assert!(markdown.starts_with("# Figma Handoff\n"));
+    assert!(markdown.ends_with("\n## Warnings\n\n- fixture warning\n"));
+}
+
+#[test]
+fn bundle_writer_refuses_a_symlinked_summary_directory() {
+    let temp = tempfile::tempdir().unwrap();
+    let temp = temp.path().canonicalize().unwrap();
+    let root = temp.join("bundle");
+    let outside = temp.join("outside");
+    fs::create_dir(&root).unwrap();
+    fs::create_dir(&outside).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("summary")).unwrap();
+    let request = json!({
+        "bundle_root": root, "summary": minimal_summary(), "warnings": [],
+        "arguments": {"format": "png", "scale": 2.0, "maxFlowDepth": 4,
+          "images": true, "includeImageFills": false, "exportAssets": false}
+    });
+    let mut child = Command::new(BINARY)
+        .arg("--bundle-write")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .env_clear()
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(request.to_string().as_bytes())
+        .unwrap();
+    let result = child.wait_with_output().unwrap();
+    assert!(result.status.success());
+    let receipt: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(receipt["error"], "Could not write Figma bundle files.");
+    assert_eq!(fs::read_dir(outside).unwrap().count(), 0);
+    assert!(!root.join("manifest.json").exists());
 }
 
 #[test]
@@ -154,48 +192,15 @@ fn smoke_projection_checks_frame_headers_without_python() {
 }
 
 #[test]
-fn public_smoke_runs_extractor_once_and_removes_its_workspace() {
+fn packaged_commands_run_offline_without_python_or_source_scripts() {
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path().canonicalize().unwrap();
     let workspaces = root.join("workspaces");
+    let empty_path = root.join("empty-path");
     fs::create_dir(&workspaces).unwrap();
-    fs::write(root.join("summary.json"), minimal_summary().to_string()).unwrap();
-    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\0\0\0\0\0".to_vec();
-    png.extend(4_u32.to_be_bytes());
-    png.extend(3_u32.to_be_bytes());
-    fs::write(root.join("frame.png"), png).unwrap();
-    let fake = root.join("python3");
-    fs::write(
-        &fake,
-        r#"#!/bin/sh
-set -eu
-case "$2" in
-  */figma-handoff.py) ;;
-  */live_smoke.py)
-    test "$3" = --moru-inspect-bundle
-    printf 'inspect\n' >> "$FIXTURE/calls"
-    printf '{"stdout":"reference inspected\\n","code":0,"after_cleanup":"reference finished\\n"}\n'
-    exit 0 ;;
-  *) exit 99 ;;
-esac
-printf 'extract\n' >> "$FIXTURE/calls"
-test "$MORU_FIGMA_USE_RUST_HTTP" = 1
-test "$3 $5 $6 $7 ${9} ${10} ${11} ${12}" = '--url --name smoke --out --scale 1.0 --token-env SMOKE_FIXTURE_TOKEN'
-if [ "${FAIL_EXTRACTION:-}" = 1 ]; then
-    printf 'fixture error\n' >&2
-    exit 17
-fi
-test "$#" = 12
-mkdir -p "$8/smoke/summary" "$8/smoke/frames"
-if [ "${REFERENCE_INSPECTION:-}" != 1 ]; then
-    cp "$FIXTURE/summary.json" "$8/smoke/summary/design-summary.json"
-fi
-cp "$FIXTURE/frame.png" "$8/smoke/frames/fixture.png"
-printf 'fixture extracted\n'
-"#,
-    )
-    .unwrap();
-    fs::set_permissions(&fake, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::create_dir(&empty_path).unwrap();
+    let summary = root.join("summary.json");
+    fs::write(&summary, minimal_summary().to_string()).unwrap();
     fs::copy(BINARY, root.join("moru-figma-handoff-native")).unwrap();
     let launcher = root.join("moru-figma-handoff");
     fs::copy(
@@ -204,56 +209,57 @@ printf 'fixture extracted\n'
     )
     .unwrap();
     fs::set_permissions(&launcher, fs::Permissions::from_mode(0o700)).unwrap();
-    let mut command = Command::new(launcher);
-    command
+    let command = || {
+        let mut command = Command::new(&launcher);
+        command
+            .env_clear()
+            .env("PATH", &empty_path)
+            .env("TMPDIR", &workspaces);
+        command
+    };
+    let run = command()
         .args([
-            "smoke",
-            "--quick",
-            "--scale=1",
-            "--token-env=SMOKE_FIXTURE_TOKEN",
+            "extract",
+            "--file-key",
+            "FILE",
+            "--node-id",
+            "1:2",
+            "--dry-run",
         ])
-        .env_clear()
-        .env("PATH", format!("{}:/usr/bin:/bin", root.display()))
-        .env("TMPDIR", &workspaces)
-        .env("FIXTURE", &root);
-    let run = command.output().unwrap();
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{run:?}");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&run.stdout).unwrap()["startNodeId"],
+        "1:2"
+    );
+    let run = command()
+        .args(["extract", "--file-key", "FILE", "--node-id", "1:2"])
+        .output()
+        .unwrap();
+    assert!(!run.status.success());
+    assert!(
+        String::from_utf8_lossy(&run.stderr).contains("FIGMA_TOKEN"),
+        "{run:?}"
+    );
+    let run = command().arg("validate").arg(summary).output().unwrap();
+    assert!(run.status.success(), "{run:?}");
+    assert!(String::from_utf8_lossy(&run.stdout).contains("No Schema Violations"));
+    let run = command()
+        .args(["smoke", "--quick", "--token-env=SMOKE_FIXTURE_TOKEN"])
+        .output()
+        .unwrap();
     assert!(run.status.success());
     assert!(String::from_utf8_lossy(&run.stdout).starts_with("SKIP: SMOKE_FIXTURE_TOKEN"));
-    assert!(!root.join("calls").exists());
-    let run = command
-        .env("SMOKE_FIXTURE_TOKEN", "offline-fixture")
-        .env("FIGMA_SMOKE_URL", "https://example.invalid/offline-fixture")
+    let run = command()
+        .args(["smoke", "--url", "https://example.invalid/invalid-target"])
+        .env("FIGMA_TOKEN", "synthetic-unused-token")
         .output()
         .unwrap();
-    assert!(run.status.success(), "{run:?}");
-    let stdout = String::from_utf8(run.stdout).unwrap();
-    assert!(stdout.starts_with("fixture extracted\n"));
-    assert!(stdout.ends_with("LIVE SMOKE PASS ✅\n"));
-    assert_eq!(fs::read_to_string(root.join("calls")).unwrap(), "extract\n");
-    assert_eq!(fs::read_dir(&workspaces).unwrap().count(), 0);
-
-    let run = command.env("FAIL_EXTRACTION", "1").output().unwrap();
     assert_eq!(run.status.code(), Some(1));
-    assert_eq!(run.stderr, b"fixture error\n");
-    assert!(run.stdout.ends_with(b"FAIL: tool exited non-zero\n"));
-    assert_eq!(
-        fs::read_to_string(root.join("calls")).unwrap(),
-        "extract\nextract\n"
-    );
-    assert_eq!(fs::read_dir(&workspaces).unwrap().count(), 0);
-
-    let run = command
-        .env_remove("FAIL_EXTRACTION")
-        .env("REFERENCE_INSPECTION", "1")
-        .output()
-        .unwrap();
-    assert!(run.status.success(), "{run:?}");
-    assert!(run
-        .stdout
-        .ends_with(b"reference inspected\nreference finished\n"));
-    assert_eq!(
-        fs::read_to_string(root.join("calls")).unwrap(),
-        "extract\nextract\nextract\ninspect\n"
+    assert!(
+        run.stdout.ends_with(b"FAIL: tool exited non-zero\n"),
+        "{run:?}"
     );
     assert_eq!(fs::read_dir(&workspaces).unwrap().count(), 0);
 }

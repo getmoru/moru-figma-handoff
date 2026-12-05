@@ -6,6 +6,9 @@ use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 use url::Url;
 
+#[path = "figma_metadata.rs"]
+pub(super) mod metadata;
+
 #[derive(Default)]
 pub(crate) struct FigmaFlow {
     seen: HashSet<String>,

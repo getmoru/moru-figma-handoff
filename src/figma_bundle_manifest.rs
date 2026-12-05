@@ -19,9 +19,6 @@ fn list_len(object: &Map<String, Value>, key: &str, optional: bool) -> Option<us
 }
 
 fn project(text: &str) -> Option<Value> {
-    if text.len() > 1024 * 1024 {
-        return None;
-    }
     let input: Value = serde_json::from_str(text).ok()?;
     let summary = input.get("summary")?.as_object()?;
     let args = input.get("arguments")?.as_object()?;
@@ -124,9 +121,28 @@ pub(super) fn prepare(text: &str, validate_summary: bool) -> Option<Value> {
                 receipt[key] = json!(lines);
             }
         }
+        if let Some(markdown) = complete_markdown(&receipt) {
+            receipt["markdown"] = json!(markdown);
+        }
     }
     receipt
         .as_object_mut()?
         .insert("problems".into(), json!(problems));
     Some(receipt)
+}
+
+fn complete_markdown(receipt: &Value) -> Option<String> {
+    let mut markdown = String::new();
+    for section in [
+        "markdown_overview",
+        "markdown_tokens",
+        "markdown_candidates",
+        "markdown_layout",
+    ] {
+        for line in receipt[section].as_array()? {
+            markdown.push_str(line.as_str()?);
+            markdown.push('\n');
+        }
+    }
+    Some(markdown)
 }

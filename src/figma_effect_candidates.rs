@@ -1,0 +1,73 @@
+//! owner: Figma visible effect counts and source attribution; allowed imports:
+//! shared paint/number projection and ordered Python JSON; forbidden imports:
+//! filesystem and providers; callers/tests: guarded paint and named-style
+//! candidate request and test_native_figma_validate; verification: Python
+//! `_summarize_effects` parity fixtures with Python fallback on decline.
+use super::effect_projection::project;
+use crate::python_json::{Number, Object, PythonJson, Value};
+use std::{cmp::Reverse, collections::HashMap};
+
+struct Candidate {
+    effect: Object,
+    count: usize,
+    sources: Vec<String>,
+}
+
+pub(super) fn summarize(nodes: &[Value]) -> Option<Vec<Value>> {
+    let mut positions = HashMap::new();
+    let mut groups: Vec<Candidate> = Vec::new();
+    let mut source_bytes = 0;
+    for node in nodes {
+        node.as_object()?;
+        let effects = &node["effects"];
+        if !PythonJson::truthy(effects) {
+            continue;
+        }
+        let source = node.get("name").map(PythonJson::string).unwrap_or_default();
+        for effect in effects.as_array()? {
+            if !effect.is_object() || matches!(&effect["visible"], Value::Bool(false)) {
+                continue;
+            }
+            let entry = Value::Object(project(effect)?);
+            // Each effect type has one fixed key order, so ordered rendering is a stable key.
+            let key = PythonJson::render(&entry, false, false)?;
+            let index = *positions.entry(key).or_insert_with(|| groups.len());
+            if index == groups.len() {
+                let Value::Object(effect) = entry else {
+                    return None;
+                };
+                groups.push(Candidate {
+                    effect,
+                    count: 0,
+                    sources: Vec::new(),
+                });
+            }
+            let group = &mut groups[index];
+            group.count += 1;
+            if !source.is_empty() && group.sources.len() < 5 && !group.sources.contains(&source) {
+                source_bytes += source.len();
+                if source_bytes > crate::MAX_HANDOFF_BYTES {
+                    return None;
+                }
+                group.sources.push(source.clone());
+            }
+        }
+    }
+    groups.sort_by_key(|group| Reverse(group.count));
+    Some(
+        groups
+            .into_iter()
+            .map(|mut group| {
+                group.effect.insert(
+                    "count".into(),
+                    Value::Number(Number::Integer(group.count.to_string())),
+                );
+                group.effect.insert(
+                    "sources".into(),
+                    Value::Array(group.sources.into_iter().map(Value::String).collect()),
+                );
+                Value::Object(group.effect)
+            })
+            .collect(),
+    )
+}

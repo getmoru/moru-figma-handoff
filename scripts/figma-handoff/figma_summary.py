@@ -8,6 +8,7 @@ from figma_color_analysis import ColorAnalysis
 from figma_component_analysis import ComponentAnalysis
 from figma_interaction_analysis import summarize_flow_interactions
 from figma_layout_analysis import LayoutAnalysis
+from figma_native_probe import request as _probe
 from figma_style_parse import StyleParser
 from figma_util import iter_nodes, normalize_node_id, round_number
 from figma_variable_parse import parse_variables
@@ -29,6 +30,16 @@ def build_summary(
     warnings: list[str],
     component_index: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    receipt = _probe("figma-summary", {
+        "file_key": file_key, "start_node_id": start_node_id, "source_url": source_url,
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "documents": node_documents, "flow_edges": flow_edges, "image_paths": image_paths,
+        "named_styles": named_styles, "style_node_details": style_node_details, "variables": variables,
+        "file_styles": file_styles, "warnings": warnings, "component_index": component_index,
+    }, __file__)
+    if type(receipt) is dict and receipt.get("schemaVersion") == 4:
+        return receipt
+
     seen_node_ids: set[str] = set()
     all_nodes: list[dict[str, Any]] = []
     for document in node_documents.values():

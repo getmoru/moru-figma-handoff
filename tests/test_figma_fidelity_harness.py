@@ -12,10 +12,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "figma-handoff"))
 
+import os
 import unittest
+from unittest import mock
 
 from figma_report import build_summary, render_markdown
 from figma_coverage import coverage_report
+from figma_native_probe import request
 from figma_summary_validate import validate_summary
 
 
@@ -206,7 +209,7 @@ def _fixture_variables() -> dict:
 
 class FidelityHarnessTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.summary = build_summary(
+        self.inputs = dict(
             file_key="FILE123",
             start_node_id="1:1",
             source_url="https://figma.com/design/FILE123/x?node-id=1-1",
@@ -222,6 +225,34 @@ class FidelityHarnessTests(unittest.TestCase):
             file_styles={},
             warnings=[],
         )
+        self.summary = build_summary(**self.inputs)
+
+    @unittest.skipUnless(
+        (Path(__file__).resolve().parents[1] / "target/debug/moru-figma-handoff-native").is_file(),
+        "run cargo test first to build the standalone native CLI",
+    )
+    def test_native_summary_matches_independent_python_reference(self) -> None:
+        inputs = dict(self.inputs, named_styles={"meta": {"styles": [
+            {"style_type": "FILL", "node_id": "20-1", "name": "Brand", "key": "brand"},
+            {"style_type": "TEXT", "node_id": "20:2", "name": "Heading"},
+            {"style_type": "EFFECT", "node_id": "20:3", "name": "Shadow"},
+        ]}}, style_node_details={
+            "20:1": {"fills": [{"type": "SOLID", "color": {"r": 1, "g": 0, "b": 0}}]},
+            "20:2": {"style": {"fontFamily": "Inter", "fontSize": 16}},
+            "20:3": {"effects": [{"type": "LAYER_BLUR", "radius": 4.5}]},
+        }, warnings=["native parity fixture"])
+        with mock.patch.dict(os.environ, {"MORU_LAUNCHER_BACKEND": "python"}):
+            expected = build_summary(**inputs)
+        payload = dict(inputs)
+        payload["documents"] = payload.pop("node_documents")
+        payload["generated_at"] = expected["meta"]["generatedAt"]
+        with mock.patch.dict(os.environ, {"MORU_LAUNCHER_BACKEND": "native"}):
+            actual = request("figma-summary", payload, str(Path(__file__).resolve().parents[1]
+                             / "scripts/figma-handoff/figma_summary.py"))
+        self.assertIsNotNone(actual)
+        for key in expected:
+            with self.subTest(field=key):
+                self.assertEqual(actual[key], expected[key])
 
     def test_summary_passes_schema_validation(self) -> None:
         self.assertEqual(validate_summary(self.summary), [])

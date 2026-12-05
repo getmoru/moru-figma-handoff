@@ -79,7 +79,9 @@ def request(operation, value, source_file):
     if os.environ.get("MORU_LAUNCHER_BACKEND") == "python":
         return None
     root = Path(source_file).resolve().parent.parent.parent
-    if operation in ("figma-bundle-prepare", "figma-smoke-file-result"):
+    if operation in ("figma-bundle-prepare", "figma-smoke-file-result", "figma-variables",
+                     "figma-component-catalog", "figma-layout-metrics", "figma-layout-nodes",
+                     "figma-visibility-inventory", "figma-summary"):
         standalone = _standalone_projection(root, operation, value)
         if standalone is not None:
             return standalone
@@ -121,6 +123,36 @@ def standalone_binary(root):
     return next((path for path in candidates if path.is_file() and os.access(path, os.X_OK)), None)
 
 
+def persist_bundle(bundle, summary, warnings, arguments):
+    if os.environ.get("MORU_LAUNCHER_BACKEND") == "python":
+        return None
+    executable = standalone_binary(Path(__file__).resolve().parents[2])
+    if executable is None:
+        return None
+    try:
+        root = bundle.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    text = _summary_text({"bundle_root": str(root), "summary": summary, "warnings": warnings, "arguments": arguments})
+    if text is None:
+        return None
+    try:
+        result = subprocess.run([str(executable), "--bundle-write"], input=text.encode("ascii"),
+                                capture_output=True, env={}, timeout=30)
+        receipt = json.loads(result.stdout) if result.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError, RecursionError):
+        raise RuntimeError("Could not write Figma bundle files with the native writer.") from None
+    # Fall back only when the native writer explicitly declined before writing.
+    if receipt == {"unsupported": True} or (
+        result.returncode == 2 and result.stderr == b"Unknown native command. Run --help.\n"
+    ):
+        return None
+    if (type(receipt) is dict and set(receipt) == {"problems"} and type(receipt["problems"]) is list
+            and all(type(item) is str for item in receipt["problems"])):
+        return receipt["problems"]
+    raise RuntimeError("Could not write Figma bundle files with the native writer.")
+
+
 def _standalone_projection(root, operation, value):
     executable = standalone_binary(root)
     if executable is None:
@@ -131,6 +163,12 @@ def _standalone_projection(root, operation, value):
     option = {
         "figma-bundle-prepare": "--bundle-prepare",
         "figma-smoke-file-result": "--smoke-inspect",
+        "figma-variables": "--figma-variables",
+        "figma-component-catalog": "--figma-component-catalog",
+        "figma-layout-metrics": "--figma-layout-metrics",
+        "figma-layout-nodes": "--figma-layout-nodes",
+        "figma-visibility-inventory": "--figma-visibility-inventory",
+        "figma-summary": "--figma-summary",
     }[operation]
     try:
         result = subprocess.run(

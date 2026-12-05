@@ -1,46 +1,15 @@
 #!/bin/sh
 set -eu
-root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
-native=
-for candidate in "$root/moru-figma-handoff-native" "$root/target/release/moru-figma-handoff-native" "$root/target/debug/moru-figma-handoff-native"; do
-    if [ -x "$candidate" ]; then
-        native=$candidate
-        break
+
+case "$0" in
+    */*) root=${0%/*} ;;
+    *) root=. ;;
+esac
+root=$(CDPATH='' cd -- "${root:-/}" && pwd -P)
+for binary in "$root/moru-figma-handoff-native" "$root/target/release/moru-figma-handoff-native" "$root/target/debug/moru-figma-handoff-native"; do
+    if [ -x "$binary" ]; then
+        exec "$binary" "$@"
     fi
 done
-case "${1:-}" in
-    extract)
-        if [ -n "$native" ]; then
-            for argument in "$@"; do
-                if [ "$argument" = --dry-run ]; then exec "$native" "$@"; fi
-            done
-        fi
-        script=figma-handoff.py
-        ;;
-    validate)
-        if [ -n "$native" ]; then exec "$native" "$@"; fi
-        script=figma_validate.py
-        ;;
-    smoke)
-        if [ -n "$native" ]; then
-            shift
-            exec "$native" --smoke-run "$root" "$@"
-        fi
-        script=live_smoke.py
-        ;;
-    --version) cat "$root/VERSION"; exit 0 ;;
-    -h|--help|'')
-        printf '%s\n' 'Usage: moru-figma-handoff {extract|validate|smoke} [arguments]'
-        exit 0
-        ;;
-    *)
-        printf '%s\n' 'Unknown command. Run moru-figma-handoff --help.' >&2
-        exit 2
-        ;;
-esac
-shift
-if [ -n "$native" ]; then
-    MORU_FIGMA_USE_RUST_HTTP=1
-    export MORU_FIGMA_USE_RUST_HTTP
-fi
-exec python3 -B "$root/scripts/figma-handoff/$script" "$@"
+printf '%s\n' 'Moru Figma Handoff executable is missing. Run cargo build --locked from the source directory.' >&2
+exit 1

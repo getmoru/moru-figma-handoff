@@ -1,11 +1,11 @@
 //! owner: offline extractor options and plan; allowed imports: local planning
 //! helpers, environment and paths; forbidden imports: filesystem writes and
 //! network; callers/tests: CLI dispatch; verification: Python CLI plan parity.
-use crate::{figma_plan, text::Text};
+use crate::{figma_extract_options::Plan, figma_plan, text::Text};
 use serde_json::{json, Value};
 use std::{env, ffi::OsString, path::PathBuf};
 
-const HELP: &str = "Usage: moru-figma-handoff extract --dry-run [--url URL | --file-key KEY --node-id ID]\n\
+const HELP: &str = "Usage: moru-figma-handoff extract [--dry-run] [--url URL | --file-key KEY --node-id ID]\n\
 Options: --name NAME --out DIR --token-env VAR --format png|jpg|svg|pdf --scale N\n\
          --max-flow-depth N --timeout N --no-images --include-image-fills --export-assets --max-assets N\n";
 
@@ -14,12 +14,13 @@ pub(crate) fn run(args: &[OsString]) -> (u8, String, String) {
         return (0, HELP.into(), String::new());
     }
     match plan(args) {
-        Ok(output) => (0, output, String::new()),
+        Ok(plan) if plan.dry => (0, plan.output, String::new()),
+        Ok(plan) => crate::cli_extract::run(&plan),
         Err(error) => (2, String::new(), format!("ERROR: {error}\n")),
     }
 }
 
-fn plan(args: &[OsString]) -> Result<String, String> {
+fn plan(args: &[OsString]) -> Result<Plan, String> {
     let mut fields = json!({
         "url": null, "file_key": null, "node_id": null, "name": null,
         "images": true, "format": "png", "scale": 2.0, "max_flow_depth": 4,
@@ -27,6 +28,8 @@ fn plan(args: &[OsString]) -> Result<String, String> {
     });
     let mut output = None;
     let mut dry = false;
+    let mut token_env = "FIGMA_TOKEN".to_owned();
+    let mut include_image_fills = false;
     let mut argv = args.iter();
     while let Some(arg) = argv.next() {
         let arg = arg.to_str().ok_or("arguments must be valid UTF-8")?;
@@ -34,7 +37,7 @@ fn plan(args: &[OsString]) -> Result<String, String> {
             "--dry-run" => dry = true,
             "--no-images" => fields["images"] = json!(false),
             "--export-assets" => fields["export_assets"] = json!(true),
-            "--include-image-fills" => {}
+            "--include-image-fills" => include_image_fills = true,
             _ => {
                 let (option, value) = if let Some(pair) = arg.split_once('=') {
                     pair
@@ -45,12 +48,13 @@ fn plan(args: &[OsString]) -> Result<String, String> {
                         .ok_or_else(|| format!("missing value for {arg}"))?;
                     (arg, value)
                 };
-                set_option(&mut fields, &mut output, option, value)?;
+                if option == "--token-env" {
+                    token_env = value.to_owned();
+                } else {
+                    set_option(&mut fields, &mut output, option, value)?;
+                }
             }
         }
-    }
-    if !dry {
-        return Err("the native extractor currently supports --dry-run".into());
     }
     if !fields["scale"]
         .as_f64()
@@ -74,10 +78,17 @@ fn plan(args: &[OsString]) -> Result<String, String> {
     if let Some(error) = result["error"].as_str() {
         return Err(error.into());
     }
-    result["stdout"]
+    let output = result["stdout"]
         .as_str()
-        .map(str::to_owned)
-        .ok_or("could not render extraction plan".into())
+        .ok_or("could not render extraction plan")?
+        .to_owned();
+    Ok(Plan {
+        output,
+        dry,
+        token_env,
+        include_image_fills,
+        source_url: fields["url"].take(),
+    })
 }
 
 fn set_option(
@@ -88,7 +99,6 @@ fn set_option(
 ) -> Result<(), String> {
     match option {
         "--out" => *output = Some(value.into()),
-        "--token-env" => {}
         "--url" | "--file-key" | "--node-id" | "--name" => {
             fields[option[2..].replace('-', "_")] = json!(value);
         }

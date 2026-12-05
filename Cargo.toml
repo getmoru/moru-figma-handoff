@@ -3,6 +3,7 @@ name = "moru-figma-handoff"
 version = "0.1.0"
 edition = "2021"
 publish = false
+include = ["Cargo.toml", "Cargo.lock", "README.md", "VERSION", "moru-figma-handoff", "src/**", "tests/native_cli.rs"]
 
 [[bin]]
 name = "moru-figma-handoff-native"
@@ -12,6 +13,7 @@ path = "src/main.rs"
 httpdate = "1.0"
 libc = "0.2"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha1 = { version = "=0.10.7", default-features = false }
 tempfile = "3"
 ureq = { version = "=3.3.0", default-features = false, features = ["rustls"] }
 url = "2"

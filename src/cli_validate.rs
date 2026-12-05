@@ -12,7 +12,7 @@ use crate::{
 };
 use std::{ffi::OsString, path::Path};
 
-const MAX_SUMMARY: u64 = 64 * 1024 * 1024;
+const MAX_SUMMARY: u64 = crate::MAX_HANDOFF_BYTES as u64;
 
 pub(crate) fn run(args: &[OsString]) -> (u8, String, String) {
     let [path] = args else {

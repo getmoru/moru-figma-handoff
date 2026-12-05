@@ -1,17 +1,13 @@
-//! owner: live smoke orchestration; allowed imports: process, temporary files,
-//! offline smoke inspector and Python-compatible text; forbidden imports: HTTP
-//! and persistent storage; callers/tests: public launcher and offline smoke CLI
-//! fixtures; verification: skip, extraction, inspection and cleanup.
-use crate::{python_json::Number, smoke_inspect, text::Text};
-use serde_json::{json, Value};
-use std::{
-    env,
-    ffi::OsString,
-    io::{self, Write},
-    os::unix::process::CommandExt,
-    path::Path,
-    process::{Command, Stdio},
-};
+//! owner: live smoke orchestration; allowed imports: CLI planning, temporary
+//! files and the offline inspector; forbidden imports: HTTP and persistent
+//! storage; callers/tests: CLI dispatch; verification: extraction and cleanup.
+use crate::{cli_plan, smoke_inspect, text::Text};
+use serde_json::json;
+use std::{env, ffi::OsString, io, path::PathBuf};
+
+const HELP: &str =
+    "Usage: moru-figma-handoff smoke [--url URL] [--scale N] [--token-env VAR] [--quick]\n";
+type Outcome = (u8, String, String);
 
 struct Options<'a> {
     url: Option<&'a str>,
@@ -35,38 +31,14 @@ impl<'a> Options<'a> {
                 options.quick = true;
                 continue;
             }
-            let (key, attached) = arg
-                .split_once('=')
-                .map_or((arg, None), |(key, value)| (key, Some(value)));
-            if !matches!(key, "--url" | "--scale" | "--token-env") {
-                return None;
-            }
-            let value = match attached {
-                Some(value) => value,
-                None => {
-                    let value = args.next()?.to_str()?;
-                    if value.starts_with('-') {
-                        return None;
-                    }
-                    value
-                }
+            let (key, value) = match arg.split_once('=') {
+                Some(pair) => pair,
+                None => (arg, args.next()?.to_str()?),
             };
             match key {
                 "--url" => options.url = Some(value),
-                "--scale" => {
-                    options.scale = Text::py_strip(value).parse::<f64>().ok()?;
-                    if !options.scale.is_finite() {
-                        return None;
-                    }
-                }
-                "--token-env" => {
-                    if value.is_empty()
-                        || !value
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-                    {
-                        return None;
-                    }
+                "--scale" => options.scale = Text::py_strip(value).parse().ok()?,
+                "--token-env" if !value.is_empty() && !value.contains(['=', '\0']) => {
                     options.token_env = value;
                 }
                 _ => return None,
@@ -76,143 +48,112 @@ impl<'a> Options<'a> {
     }
 }
 
-fn python(root: &Path, script: &str) -> Command {
-    let mut command = Command::new("python3");
-    command
-        .arg("-B")
-        .arg(root.join("scripts/figma-handoff").join(script))
-        .env("MORU_FIGMA_USE_RUST_HTTP", "1");
-    command
-}
-
-fn tail(bytes: &[u8], limit: usize) -> io::Result<String> {
-    let text = std::str::from_utf8(bytes).map_err(io::Error::other)?;
-    let normalized = Text::universal_newlines(text);
-    let trimmed = Text::py_strip(&normalized);
+fn tail(text: &str, limit: usize) -> &str {
+    let trimmed = Text::py_strip(text);
     let start = trimmed
         .char_indices()
         .rev()
         .nth(limit - 1)
         .map_or(0, |(i, _)| i);
-    Ok(trimmed[start..].to_owned())
-}
-
-fn inspect(root: &Path, bundle: &Path, options: &Options<'_>, scale: &str) -> io::Result<Value> {
-    if let Some(receipt) = smoke_inspect::inspect(
-        &json!({"bundle_root": bundle, "quick": options.quick, "scale": options.scale}),
-    ) {
-        return Ok(receipt);
-    }
-    let result = python(root, "live_smoke.py")
-        .arg("--moru-inspect-bundle")
-        .arg(bundle)
-        .arg(if options.quick { "1" } else { "0" })
-        .arg(scale)
-        .stderr(Stdio::inherit())
-        .output()?;
-    if !result.status.success() {
-        return Err(io::Error::other("bundle inspection failed"));
-    }
-    serde_json::from_slice(&result.stdout).map_err(io::Error::other)
+    &trimmed[start..]
 }
 
 fn extract(
-    root: &Path,
     workspace: tempfile::TempDir,
     options: &Options<'_>,
     url: &str,
-) -> io::Result<u8> {
-    let scale = Number::float(options.scale);
-    let mut command = python(root, "figma-handoff.py");
-    command
-        .args(["--url", url, "--name", "smoke", "--out"])
-        .arg(workspace.path())
-        .args(["--scale", &scale, "--token-env", options.token_env]);
+    run_extract: impl FnOnce(&[OsString]) -> Outcome,
+) -> io::Result<Outcome> {
+    let mut args: Vec<_> = ["--url", url, "--name", "smoke", "--out"]
+        .into_iter()
+        .map(OsString::from)
+        .collect();
+    args.push(workspace.path().as_os_str().to_owned());
+    args.extend(
+        [
+            "--scale",
+            &options.scale.to_string(),
+            "--token-env",
+            options.token_env,
+        ]
+        .into_iter()
+        .map(OsString::from),
+    );
     if !options.quick {
-        command.arg("--export-assets");
+        args.push("--export-assets".into());
     }
-    let result = command.stdin(Stdio::inherit()).output()?;
-    let out = tail(&result.stdout, 600)?;
-    let err = tail(&result.stderr, 800)?;
-    writeln!(io::stdout().lock(), "{out}")?;
-    if !result.status.success() {
-        writeln!(io::stderr().lock(), "{err}")?;
-        writeln!(io::stdout().lock(), "FAIL: tool exited non-zero")?;
-        return Ok(1);
+    let (code, stdout, stderr) = run_extract(&args);
+    let mut output = format!("{}\n", tail(&stdout, 600));
+    if code != 0 {
+        output.push_str("FAIL: tool exited non-zero\n");
+        return Ok((1, output, format!("{}\n", tail(&stderr, 800))));
     }
-    let receipt = inspect(root, &workspace.path().join("smoke"), options, &scale)?;
-    let invalid = || io::Error::other("invalid bundle inspection receipt");
-    let output = receipt["stdout"].as_str().ok_or_else(invalid)?;
-    let after = receipt["after_cleanup"].as_str().ok_or_else(invalid)?;
+    let invalid = || io::Error::other("could not inspect the extracted bundle");
+    let receipt = smoke_inspect::inspect(&json!({
+        "bundle_root": workspace.path().join("smoke"),
+        "quick": options.quick,
+        "scale": options.scale,
+    }))
+    .ok_or_else(invalid)?;
+    output.push_str(receipt["stdout"].as_str().ok_or_else(invalid)?);
     let code = receipt["code"]
         .as_u64()
         .filter(|code| matches!(code, 0 | 1))
         .ok_or_else(invalid)?;
-    io::stdout().lock().write_all(output.as_bytes())?;
     drop(workspace);
-    io::stdout().lock().write_all(after.as_bytes())?;
-    Ok(code as u8)
+    output.push_str(receipt["after_cleanup"].as_str().ok_or_else(invalid)?);
+    Ok((code as u8, output, String::new()))
 }
 
-fn native(root: &Path, args: &[OsString]) -> Option<io::Result<u8>> {
-    let options = Options::parse(args)?;
-    let locale = ["LC_ALL", "LC_CTYPE", "LANG"]
-        .into_iter()
-        .filter_map(env::var_os)
-        .find(|value| !value.is_empty());
-    let explicit_encoding = env::var_os("PYTHONIOENCODING").is_some()
-        || env::var_os("PYTHONUTF8").is_some_and(|value| value == "0");
-    let utf8_locale = locale.is_none_or(|value| {
-        let locale = value.to_string_lossy().to_ascii_uppercase();
-        matches!(locale.as_str(), "C" | "POSIX")
-            || locale.ends_with("UTF-8")
-            || locale.ends_with("UTF8")
-    });
-    if explicit_encoding || !utf8_locale {
-        return None;
+pub(crate) fn run(args: &[OsString]) -> Outcome {
+    if args.iter().any(|arg| arg == "-h" || arg == "--help") {
+        return (0, HELP.into(), String::new());
     }
+    let Some(options) = Options::parse(args) else {
+        return (
+            2,
+            String::new(),
+            format!("{HELP}error: invalid smoke arguments\n"),
+        );
+    };
     if !env::var_os(options.token_env).is_some_and(|value| !value.is_empty()) {
-        return Some(
-            writeln!(
-                io::stdout().lock(),
-                "SKIP: {} is not set — live smoke needs network + token.",
+        return (
+            0,
+            format!(
+                "SKIP: {} is not set — live smoke needs network + token.\n",
                 options.token_env
-            )
-            .map(|()| 0),
+            ),
+            String::new(),
         );
     }
     let fallback = env::var("FIGMA_SMOKE_URL").ok();
-    let url = options
+    let Some(url) = options
         .url
         .or(fallback.as_deref())
-        .filter(|url| !url.is_empty())?;
+        .filter(|url| !url.is_empty())
+    else {
+        return (
+            2,
+            String::new(),
+            format!(
+                "{HELP}error: --url or FIGMA_SMOKE_URL is required when a token is available\n"
+            ),
+        );
+    };
     let temp = ["TMPDIR", "TEMP", "TMP"]
         .into_iter()
         .filter_map(env::var_os)
         .find(|path| !path.is_empty())
-        .map_or_else(env::temp_dir, std::path::PathBuf::from)
-        .canonicalize()
-        .ok()?;
-    let workspace = tempfile::Builder::new()
-        .prefix("figma-smoke-")
-        .tempdir_in(temp)
-        .ok()?;
-    // After allocation, a failure can only inspect the existing bundle or exit.
-    Some(extract(root, workspace, &options, url))
+        .map_or_else(env::temp_dir, PathBuf::from);
+    let result = temp.canonicalize().and_then(|temp| {
+        let workspace = tempfile::Builder::new()
+            .prefix("figma-smoke-")
+            .tempdir_in(temp)?;
+        extract(workspace, &options, url, cli_plan::run)
+    });
+    result.unwrap_or_else(|error| (1, String::new(), format!("figma-live-smoke: {error}\n")))
 }
 
-pub(crate) fn run(args: &[OsString]) -> u8 {
-    let Some((root, args)) = args.split_first() else {
-        return 2;
-    };
-    let root = Path::new(root);
-    if !root.is_absolute() {
-        return 2;
-    }
-    let result =
-        native(root, args).unwrap_or_else(|| Err(python(root, "live_smoke.py").args(args).exec()));
-    result.unwrap_or_else(|error| {
-        let _ = writeln!(io::stderr().lock(), "figma-live-smoke: {error}");
-        1
-    })
-}
+#[cfg(test)]
+#[path = "cli_smoke_tests.rs"]
+mod tests;

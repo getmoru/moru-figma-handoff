@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from figma_api import FigmaApi
+from figma_api import FigmaApi, native_metadata
 from figma_bundle_output import FigmaBundleOutput
 from figma_cli_arguments import FigmaCliArguments
 from figma_flow_fetch import FigmaFlowFetcher
@@ -84,18 +84,7 @@ def _execute(args: Any, file_key: str, node_id: str, output_dir: Path, token: st
                 args.format, args.scale, warnings,
             )
         )
-    metadata = FigmaMetadataFetcher(api)
-    if args.include_image_fills:
-        try:
-            write_json(raw_dir / "image-fills.json", metadata.image_fills(file_key))
-        except RuntimeError as error:
-            warnings.append(f"Image fills fetch failed: {error}")
-    named_styles = metadata.named_styles(file_key, warnings)
-    variables = metadata.variables(file_key, warnings)
-    write_json(raw_dir / "styles.json", named_styles)
-    write_json(raw_dir / "variables.json", variables)
-    style_details = _style_details(metadata, file_key, named_styles, documents, warnings)
-    write_json(raw_dir / "style-nodes.json", style_details)
+    named_styles, variables, style_details = _collect_metadata(api, args, file_key, documents, raw_dir, warnings)
     summary = build_summary(
         file_key=file_key, start_node_id=node_id, source_url=args.url,
         node_documents=documents, flow_edges=edges, image_paths=image_paths,
@@ -107,6 +96,33 @@ def _execute(args: Any, file_key: str, node_id: str, output_dir: Path, token: st
     problems = output.persist(summary, warnings, args)
     output.report(image_paths, asset_paths, warnings, problems)
     return 0
+
+
+def _collect_metadata(api, args, file_key, documents, raw_dir, warnings):
+    receipt = native_metadata(api, file_key, documents, args.include_image_fills)
+    if receipt is None:
+        metadata = FigmaMetadataFetcher(api)
+        if args.include_image_fills:
+            try:
+                write_json(raw_dir / "image-fills.json", metadata.image_fills(file_key))
+            except RuntimeError as error:
+                warnings.append(f"Image fills fetch failed: {error}")
+        named_styles = metadata.named_styles(file_key, warnings)
+        variables = metadata.variables(file_key, warnings)
+    else:
+        if receipt["fills"] is not None:
+            write_json(raw_dir / "image-fills.json", receipt["fills"])
+        warnings.extend(receipt["warnings"])
+        named_styles, variables = receipt["styles"], receipt["variables"]
+    write_json(raw_dir / "styles.json", named_styles)
+    write_json(raw_dir / "variables.json", variables)
+    if receipt is None:
+        style_details = _style_details(metadata, file_key, named_styles, documents, warnings)
+    else:
+        style_details = {node: documents[node] for node in receipt["knownStyleNodeIds"]}
+        style_details.update(receipt["styleDetails"])
+    write_json(raw_dir / "style-nodes.json", style_details)
+    return named_styles, variables, style_details
 
 
 def _render_assets(

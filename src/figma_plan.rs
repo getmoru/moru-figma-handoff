@@ -4,32 +4,13 @@
 //! verification: exact UTF-8 output and fallback parity.
 use crate::{
     python_json::{Object, PythonJson, Value},
+    target::Target,
     text::Text,
 };
 use serde_json::json;
 
-fn slug(value: &str) -> String {
-    let mut result = String::new();
-    let mut replacing = false;
-    for c in value.chars() {
-        if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
-            result.push(c.to_ascii_lowercase());
-            replacing = false;
-        } else if !replacing {
-            result.push('-');
-            replacing = true;
-        }
-    }
-    let trimmed = result.trim_matches(['.', '_', '-']);
-    if trimmed.is_empty() {
-        "figma-handoff".into()
-    } else {
-        trimmed.to_owned()
-    }
-}
-
 pub(super) fn render(text: &str) -> Option<serde_json::Value> {
-    let target = super::target::Target::resolve(text)?;
+    let target = Target::resolve(text)?;
     if target.get("error").is_some() {
         return Some(target);
     }
@@ -41,9 +22,9 @@ pub(super) fn render(text: &str) -> Option<serde_json::Value> {
         value => Text::py_strip(value.as_str()?),
     };
     let name = if name.is_empty() {
-        slug(&format!("node-{}", node.replace(':', "-")))
+        Target::slug(&format!("node-{}", node.replace(':', "-")))
     } else {
-        slug(name)
+        Target::slug(name)
     };
     let base = input.get("output_base")?.as_str()?;
     let directory = match base {

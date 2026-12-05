@@ -3,7 +3,9 @@
 //! provider mutations and caller transcripts; callers/tests: native bridge;
 //! verification: redirect, retry and validation fixtures.
 use crate::{
-    figma_flow::FigmaFlow, figma_http_asset::AssetFormat, figma_http_origin::Origin,
+    figma_flow::{metadata, FigmaFlow},
+    figma_http_asset::AssetFormat,
+    figma_http_origin::Origin,
     figma_render_batches,
 };
 use serde_json::{json, Value};
@@ -30,7 +32,23 @@ pub(crate) struct FigmaHttp {
     retries: u64,
 }
 
+#[path = "figma_http_session.rs"]
+pub(crate) mod session;
+
 impl FigmaHttp {
+    fn configured(timeout: u64, retries: u64) -> Self {
+        let config = Agent::config_builder()
+            .proxy(None)
+            .max_redirects(0)
+            .http_status_as_error(false)
+            .timeout_global(Some(Duration::from_secs(timeout)))
+            .build();
+        Self {
+            agent: Agent::with_parts(config, DefaultConnector::default(), Origin),
+            retries,
+        }
+    }
+
     pub(crate) fn run(input: &Value) -> Result<Value, &'static str> {
         let mode = input["mode"].as_str().ok_or("Invalid Figma request.")?;
         let timeout = input["timeout"]
@@ -41,22 +59,23 @@ impl FigmaHttp {
             .as_u64()
             .filter(|n| *n <= 8)
             .ok_or("Invalid Figma retry count.")?;
-        let config = Agent::config_builder()
-            .proxy(None)
-            .max_redirects(0)
-            .http_status_as_error(false)
-            .timeout_global(Some(Duration::from_secs(timeout)))
-            .build();
-        let http = Self {
-            agent: Agent::with_parts(config, DefaultConnector::default(), Origin),
-            retries,
-        };
+        let http = Self::configured(timeout, retries);
         let url = || {
             Url::parse(input["url"].as_str().ok_or("Invalid Figma URL.")?)
                 .map_err(|_| "Invalid Figma URL.")
         };
         match mode {
             "flow" => http.flow(input),
+            "metadata" => {
+                let token = input["token"].as_str().ok_or("Missing Figma token.")?;
+                metadata::collect(input, |url| {
+                    let mut response = http.get_json(url, token).map_err(str::to_owned)?;
+                    if let Some(status) = response["status"].as_u64() {
+                        return Err(format!("Figma API failed ({status})."));
+                    }
+                    Ok(response["data"].take())
+                })
+            }
             "render-batches" => {
                 let token = input["token"].as_str().ok_or("Missing Figma token.")?;
                 figma_render_batches::resolve(&input["urls"], |url| http.get_json(url, token))

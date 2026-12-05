@@ -60,6 +60,11 @@ def _probe_manifest(summary, args, *, prepare, warnings=None):
                     or any(type(line) is not str for line in lines)):
                 return None
             expected.add(key)
+    if prepare and "markdown" in receipt:
+        if (type(receipt["markdown"]) is not str or not receipt["markdown"].startswith("# Figma Handoff\n")
+                or not receipt["markdown"].endswith("\n")):
+            return None
+        expected.add("markdown")
     encoded = prepare and warnings is not None and set(receipt) == expected | {"manifest_json", "summary_json"}
     if not encoded and set(receipt) != expected:
         return None

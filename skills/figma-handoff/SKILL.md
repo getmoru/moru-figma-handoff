@@ -5,7 +5,7 @@ description: Export authorized Figma frames as a local Moru handoff bundle or va
 
 # Figma handoff
 
-Use the installed command or the executable from an extracted [GitHub Release](https://github.com/getmoru/moru-figma-handoff/releases/latest). If neither is available, follow the [download instructions](https://github.com/getmoru/moru-figma-handoff#download) when authorized to download tools. Keep the executable beside its scripts.
+Use the installed command or the source checkout's launcher after building the Rust executable. See the [build and install instructions](https://github.com/getmoru/moru-figma-handoff#build-and-install).
 
 Dry-run the supplied URL and node ID. Fetch the requested frames only and use the designated output directory or the local default. For live extraction, read the token from the environment. Never ask for its value in chat or pass it as a command argument.
 

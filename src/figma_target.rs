@@ -67,6 +67,26 @@ fn url_fields(url: &str, key: &mut String, node: &mut String) -> Option<()> {
 
 pub(super) struct Target;
 impl Target {
+    pub(super) fn slug(value: &str) -> String {
+        let mut result = String::new();
+        let mut replacing = false;
+        for c in value.chars() {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                result.push(c.to_ascii_lowercase());
+                replacing = false;
+            } else if !replacing {
+                result.push('-');
+                replacing = true;
+            }
+        }
+        let trimmed = result.trim_matches(['.', '_', '-']);
+        if trimmed.is_empty() {
+            "figma-handoff".into()
+        } else {
+            trimmed.to_owned()
+        }
+    }
+
     pub(super) fn normalize(node: &str) -> Option<String> {
         let decoded = decode(node, false)?;
         let mut nodes = Vec::new();

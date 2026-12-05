@@ -12,8 +12,10 @@ specific team's token or Figma file as a default fixture.
 
 ## 1. Offline Regression
 
-The tests inject fake API clients and response streams; they do not use the
-network.
+Rust tests inject a fake Figma transport and run the packaged commands with an
+empty executable search path. Run them from the repository root with
+`cargo test --locked`. The optional Python reference suite also uses synthetic
+fixtures and covers the following cases.
 
 - `test_figma_handoff.py`: URL/node parsing, fetch batching, prototype flow,
   styles, variables, asset formats, and fallback behavior
@@ -41,9 +43,7 @@ network.
 Run from the repository root:
 
 ```bash
-python3 -m py_compile scripts/figma-handoff/figma-handoff.py \
-  scripts/figma-handoff/figma_*.py scripts/figma-handoff/live_smoke.py
-python3 -m unittest discover -s tests -p 'test_figma*.py'
+python3 -B -m unittest discover -s tests -p 'test_figma*.py'
 ```
 
 Every offline test must pass without a token or Figma network access. New fetch
@@ -51,31 +51,10 @@ behavior must go through the existing network mocks.
 
 ## 2. Bundle Validator
 
-`figma_validate.py` reads any `design-summary.json` and checks schema invariants
-and fidelity coverage.
-
-Installed runtimes expose `./moru-figma-handoff validate <summary-path>`.
-Native validation preserves problem ordering, schema-v4 visibility exclusions,
-coverage deduplication, report text and exit status. The source-bound launcher
-handles ordinary file errors with the original argument spelling, UTF-8 errors
-with byte offsets, and JSON syntax errors with Unicode character positions.
-Decoding precedes universal-newline conversion and JSON validation. Numeric
-summation and diagnostic differences use checked build profiles. It defers before
-output for unsupported strings/depth, streams or numeric conversion exceptions. Direct
-Python and imported callers remain the reference path.
-The numeric build profile distinguishes sequential sums, compensated float-only
-sums, and compensated float/integer sums. Its boundary probes track the
-[CPython 3.9](https://github.com/python/cpython/blob/v3.9.0/Python/bltinmodule.c),
-[3.12](https://github.com/python/cpython/blob/v3.12.0/Python/bltinmodule.c), and
-[3.14](https://github.com/python/cpython/blob/v3.14.0/Python/bltinmodule.c)
-implementations, including the transition to generic addition after C-long
-overflow. An unrecognized profile fails the build instead of guessing.
-`test_native_figma_decode` covers version-specific trailing commas, invalid
-escapes, BOMs, integer digit limits, multibyte text, CRLF/CR and invalid UTF-8
-across buffer-sized boundaries. Existing parser consumers retain their prior
-invalid-versus-unsupported classification; diagnostics do not silently widen it.
-`test_native_figma_validate` compares both processes and repeats supported cases
-with no executables in PATH; portable bundle smoke exercises the same alias.
+The Rust `validate` command reads `design-summary.json` and checks schema
+invariants and fidelity coverage. The offline tests cover ordering, visibility
+exclusions, coverage deduplication and exit status, including JSON and UTF-8
+errors. The reference tests compare report text and diagnostics.
 
 ```text
 ./moru-figma-handoff validate "<bundle>/summary/design-summary.json"
@@ -95,19 +74,16 @@ a passing happy-path fixture alone does not prove the guard.
 
 ## 3. Live Smoke
 
-`live_smoke.py` calls the real Figma API to check frame downloads, requested
+The Rust `smoke` command calls the real Figma API to check frame downloads, requested
 render scale, non-empty layout coverage, asset format selection, and image-fill
 recovery. It has no embedded default URL; provide a small frame URL that the
 caller is authorized to use. Dev Mode is not required, and denied variable
 metadata is reported as a non-fatal warning.
 
 ```bash
-python3 scripts/figma-handoff/live_smoke.py \
+./moru-figma-handoff smoke \
   --url "$FIGMA_SMOKE_URL" --scale 3
 ```
-
-Runtimes that include the smoke alias also accept
-`./moru-figma-handoff smoke --url "$FIGMA_SMOKE_URL" --scale 3`.
 
 Use `--quick` to skip asset export and check only the schema, frame PNG, and
 layout coverage. Use `--token-env` to select a different environment variable.

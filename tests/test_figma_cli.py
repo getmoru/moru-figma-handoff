@@ -19,7 +19,7 @@ from figma_cli import FigmaHandoffCli
 
 
 class FigmaCliFailureTests(unittest.TestCase):
-    def test_live_extract_uses_native_flow_receipt_and_still_writes_bundle(self) -> None:
+    def test_live_extract_uses_native_flow_and_metadata_and_still_writes_bundle(self) -> None:
         calls = []
 
         def request(client, mode, url, fields):
@@ -33,8 +33,12 @@ class FigmaCliFailureTests(unittest.TestCase):
                     "documents": {"1:2": {"id": "1:2", "type": "FRAME", "name": "Fixture",
                         "absoluteBoundingBox": {"x": 0, "y": 0, "width": 12, "height": 9}}},
                 }}
-            self.assertEqual(mode, "api")
-            return {"data": {}}
+            self.assertEqual(mode, "metadata")
+            self.assertEqual(fields["knownNodeIds"], ["1:2"])
+            return {"metadata": {
+                "fills": None, "variables": {}, "styles": {}, "knownStyleNodeIds": ["1:2"],
+                "styleDetails": {}, "warnings": ["fixture metadata warning"],
+            }}
 
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {
             "FIGMA_TOKEN": "synthetic-token", "MORU_FIGMA_USE_RUST_HTTP": "1", "MORU_LAUNCHER_BACKEND": "native",
@@ -44,11 +48,15 @@ class FigmaCliFailureTests(unittest.TestCase):
             code = FigmaHandoffCli().run([
                 "--file-key", "fixture", "--node-id", "1-2", "--name", "fixture", "--out", tmp, "--no-images",
             ])
-            summary = json.loads((Path(tmp) / "fixture/summary/design-summary.json").read_text())
+            root = Path(tmp) / "fixture"
+            summary = json.loads((root / "summary/design-summary.json").read_text())
+            styles = json.loads((root / "raw/style-nodes.json").read_text())
         self.assertEqual(code, 0)
-        self.assertEqual(calls, ["flow", "api", "api"])
+        self.assertEqual(calls, ["flow", "metadata"])
+        self.assertEqual(styles["1:2"]["name"], "Fixture")
         self.assertEqual(summary["screens"][0]["id"], "1:2")
         self.assertIn("fixture flow warning", summary["warnings"])
+        self.assertIn("fixture metadata warning", summary["warnings"])
 
     def test_failed_authenticated_fetch_reports_safe_cause(self) -> None:
         cases = (

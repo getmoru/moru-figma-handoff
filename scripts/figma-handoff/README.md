@@ -6,18 +6,14 @@ type: ai-generated
 
 # Figma Handoff CLI
 
-`scripts/figma-handoff/` owns a standalone tool that extracts screen structure,
-frame renders, individual assets, and implementation measurements from the
-Figma REST API. It depends on no external CLI repository, sibling clone,
-installed skill, or specific AI runtime: Python standard library only, and one
-download carries both the executable code and its verification
-material.
+The standalone Rust CLI extracts screen structure, frame renders, individual
+assets, and implementation measurements from the Figma REST API. The executable
+runs independently of this checkout.
 
 See the [download and quickstart guide](../../README.md).
 
 ## Requirements And Token Setup
 
-- Python 3.9 or newer
 - Network access to the Figma REST API for real extraction
 - A Figma personal access token with read access to the target file
 
@@ -41,7 +37,7 @@ name, repeat the same pattern and pass `--token-env`:
 ```bash
 read -r -s FIGMA_READ_TOKEN
 export FIGMA_READ_TOKEN
-python3 scripts/figma-handoff/figma-handoff.py \
+./moru-figma-handoff extract \
   --url "https://www.figma.com/design/<FILE_KEY>/<FILE_NAME>?node-id=123-456" \
   --name "feature-screen" \
   --token-env FIGMA_READ_TOKEN
@@ -70,16 +66,14 @@ the live smoke only with a small file the token is actually allowed to read.
 From the repository root:
 
 ```bash
-python3 scripts/figma-handoff/figma-handoff.py \
+./moru-figma-handoff extract \
   --url "https://www.figma.com/design/<FILE_KEY>/<FILE_NAME>?node-id=123-456" \
   --name "feature-screen" \
   --out "/path/to/work-output" \
   --export-assets
 ```
 
-The entrypoint loads its sibling modules directly regardless of the current
-working directory, including under Python isolated mode
-(`python3 -I scripts/figma-handoff/figma-handoff.py ...`). When `--out` is
+You can invoke the executable by its path from any working directory. When `--out` is
 omitted, bundles are created under the hidden local workspace
 `.figma-handoff-work/` in the current working directory. That path is
 git-ignored and never promoted to a tracked repository asset.
@@ -87,7 +81,7 @@ git-ignored and never promoted to a tracked repository asset.
 To resolve inputs and output locations without a network or token:
 
 ```bash
-python3 scripts/figma-handoff/figma-handoff.py \
+./moru-figma-handoff extract \
   --url "https://www.figma.com/design/<FILE_KEY>/<FILE_NAME>?node-id=123-456" \
   --name "feature-screen" \
   --dry-run
@@ -96,10 +90,10 @@ python3 scripts/figma-handoff/figma-handoff.py \
 Large SECTION nodes split into a full-structure pass and per-screen renders:
 
 ```bash
-python3 scripts/figma-handoff/figma-handoff.py \
+./moru-figma-handoff extract \
   --file-key <KEY> --node-id <SECTION_NODE> --name flow --no-images
 
-python3 scripts/figma-handoff/figma-handoff.py \
+./moru-figma-handoff extract \
   --file-key <KEY> --node-id <SCREEN_NODE> --name flow-screen \
   --max-flow-depth 0 --scale 1
 ```
@@ -167,45 +161,22 @@ CLI exit status:
 
 | Layer | Path | Role | Required to run the CLI |
 |---|---|---|---|
-| Executable code | `figma-handoff.py`, `figma_*.py`, `figma_validate.py` | Figma calls, analysis, bundle creation, in-flight validation | yes |
-| Usage procedure and contract | `../../skills/figma-handoff/`, `docs/` | Source text for AIs and humans selecting work and interpreting results | no |
-| Development and verification | repository `tests/test_figma_*`, `live_smoke.py` | Offline regression and optional real-API smoke | no |
-| Local workspace | `<cwd>/.figma-handoff-work/` | Raw payloads, frames, assets, and bundles created during runs | no |
+| Executable code | `src/`, compiled Rust executable | Extraction, validation and smoke commands | yes |
+| Usage procedure and contract | `../../skills/figma-handoff/`, `docs/` | Handoff usage and bundle schema | no |
+| Development and verification | `tests/`, Python reference modules in this directory | Offline regression and compatibility comparisons | no |
+| Local workspace | `<cwd>/.figma-handoff-work/` | Raw payloads, frames, assets and bundles created during runs | no |
 
-Executable code never imports tests, `live_smoke.py`, or Markdown. Real Figma
-extracts and intermediate outputs live only in the hidden local workspace and
-are never committed.
-
-### Executable Code Structure
-
-| File | Responsibility |
-|---|---|
-| `figma-handoff.py` | stable executable entrypoint |
-| `figma_cli.py`, `figma_cli_arguments.py` | orchestration and argument validation |
-| `figma_api.py` | authenticated same-origin REST requests and credential-free public asset downloads |
-| `figma_flow_fetch.py`, `figma_metadata_fetch.py`, `figma_render.py` | flow traversal, optional metadata, and frame/asset rendering |
-| `figma_style_parse.py`, `figma_variable_parse.py` | named/referenced style and variable parsing |
-| `figma_*_analysis.py` | color, interaction, layout, component, and asset analysis by concern |
-| `figma_summary.py`, `figma_markdown.py`, `figma_manifest.py` | summary, Markdown, and manifest generation |
-| `figma_coverage.py`, `figma_summary_validate.py`, `figma_validation_report.py` | validation and fidelity reporting by concern |
-| `figma_util.py` | URL, node id, color, gradient, JSON helpers |
-| `figma_validate.py` | stable validation CLI entrypoint |
-
-Only API/fetch/render modules own the network. Parse, analysis, summary, and
-validation stay deterministic and network-free. The small `figma_analyze.py`,
-`figma_parse.py`, and `figma_report.py` files are import-compatibility facades;
-they own no processing logic. When the output schema changes, update the schema
-document, summary validator, synthetic fidelity fixture, and manifest
-`schemaVersion` together.
+The Rust transport owns authenticated API requests and credential-free render
+downloads. Analysis and schema validation operate locally. When the output
+schema changes, update the schema document, summary validator, synthetic
+fidelity fixture, and manifest `schemaVersion` together.
 
 ## Verification
 
 ```bash
-python3 -m py_compile scripts/figma-handoff/figma-handoff.py \
-  scripts/figma-handoff/figma_*.py scripts/figma-handoff/live_smoke.py
-python3 -m unittest discover -s tests -p 'test_figma*.py'
+cargo test --locked
 
-python3 scripts/figma-handoff/figma-handoff.py \
+./moru-figma-handoff extract \
   --url "https://www.figma.com/design/FILE/Name?node-id=1-2" \
   --name standalone-check --dry-run
 ```
@@ -216,7 +187,7 @@ Run the real-API smoke only with a token already loaded in the environment and
 a test frame URL that the caller is authorized to use:
 
 ```bash
-python3 scripts/figma-handoff/live_smoke.py \
+./moru-figma-handoff smoke \
   --url "$FIGMA_SMOKE_URL" --scale 3
 ```
 

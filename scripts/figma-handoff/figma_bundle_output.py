@@ -4,8 +4,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from figma_manifest import _probe_manifest, build_manifest
+from figma_manifest import _manifest_arguments, _probe_manifest, build_manifest
 from figma_markdown import render_markdown
+from figma_native_probe import persist_bundle
 from figma_util import write_json
 from figma_summary_validate import validate_summary
 
@@ -40,6 +41,10 @@ class FigmaBundleOutput:
         warnings: list[str],
         args: Any,
     ) -> list[str]:
+        native = persist_bundle(self.root, summary, warnings, _manifest_arguments(args))
+        if native is not None:
+            summary["warnings"] = warnings + [f"schema: {problem}" for problem in native]
+            return native
         prepared = None
         if type(warnings) is list and all(type(warning) is str for warning in warnings):
             prepared = _probe_manifest(summary, args, prepare=True, warnings=warnings)
@@ -51,9 +56,11 @@ class FigmaBundleOutput:
             (summary_dir / "design-summary.json").write_text(prepared["summary_json"], encoding="utf-8")
         else:
             write_json(summary_dir / "design-summary.json", summary)
-        sections = {name: prepared[f"markdown_{name}"] for name in ("overview", "tokens", "candidates", "layout")
-                    if prepared is not None and f"markdown_{name}" in prepared}
-        markdown = render_markdown(summary, **sections)
+        markdown = prepared.get("markdown") if prepared is not None else None
+        if markdown is None:
+            sections = {name: prepared[f"markdown_{name}"] for name in ("overview", "tokens", "candidates", "layout")
+                        if prepared is not None and f"markdown_{name}" in prepared}
+            markdown = render_markdown(summary, **sections)
         (summary_dir / "design-handoff.md").write_text(markdown, encoding="utf-8")
         if native_json:
             (self.root / "manifest.json").write_text(prepared["manifest_json"], encoding="utf-8")

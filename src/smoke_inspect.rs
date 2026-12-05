@@ -66,7 +66,7 @@ pub(crate) fn inspect(input: &Json) -> Option<Json> {
 }
 
 fn read_summary(root: &Path) -> Option<Value> {
-    const LIMIT: u64 = 8 * 1024 * 1024;
+    const LIMIT: u64 = crate::MAX_HANDOFF_BYTES as u64;
     let dir = BundleDirectory::open_directory(root)?;
     let summary =
         BundleDirectory::open_relative(&dir, c"summary", libc::O_RDONLY | libc::O_DIRECTORY)?;
