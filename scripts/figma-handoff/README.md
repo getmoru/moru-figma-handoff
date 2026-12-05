@@ -163,7 +163,7 @@ CLI exit status:
 |---|---|---|---|
 | Executable code | `src/`, compiled Rust executable | Extraction, validation and smoke commands | yes |
 | Usage procedure and contract | `../../skills/figma-handoff/`, `docs/` | Handoff usage and bundle schema | no |
-| Development and verification | `tests/`, Python reference modules in this directory | Offline regression and compatibility comparisons | no |
+| Development and verification | `tests/`, `src/` test modules | Offline regression and compatibility comparisons | no |
 | Local workspace | `<cwd>/.figma-handoff-work/` | Raw payloads, frames, assets and bundles created during runs | no |
 
 The Rust transport owns authenticated API requests and credential-free render

@@ -12,49 +12,22 @@ specific team's token or Figma file as a default fixture.
 
 ## 1. Offline Regression
 
-Rust tests inject a fake Figma transport and run the packaged commands with an
-empty executable search path. Run them from the repository root with
-`cargo test --locked`. The optional Python reference suite also uses synthetic
-fixtures and covers the following cases.
+Rust tests inject synthetic Figma responses and run the packaged commands with
+an empty executable search path. Run them from the repository root with
+`cargo test --locked`.
 
-- `test_figma_handoff.py`: URL/node parsing, fetch batching, prototype flow,
-  styles, variables, asset formats, and fallback behavior
-- `test_figma_api.py`: authenticated redirect isolation, error sanitization,
-  public-host enforcement, bounded downloads, format signatures, and retry caps
-- `test_figma_flow_fetch.py`: partial batch failure isolation
-- `test_figma_render.py`: asset deduplication, format-specific fallbacks,
-  concurrency, path containment, and asset caps
-- `test_figma_metadata_fetch.py`: optional variable metadata when Dev Mode or
-  the current account/plan denies the variables endpoint
-- `test_figma_analysis.py`: overlapping-root deduplication
-- `test_figma_validate.py`: malformed summary shapes, schema-v4 visibility
-  partition leaks, excluded asset/action leaks, and validator CLI behavior
-- `test_figma_live_smoke.py`: frame-scale and non-empty layout negative controls
-- `test_figma_fidelity_harness.py`: synthetic golden coverage for rotation,
-  opacity, strokes, masks, blend modes, gradients, variable aliases, text runs,
-  inherited visibility, hidden work-list/action exclusion, and node-scoped paints
-- `test_figma_visibility_analysis.py`: focused self/ancestor visibility,
-  implementation partition, and exact node-paint provenance
-- `test_figma_standalone.py`: dry-run behavior from another working directory,
-  Python isolated mode, default output, and safe error information
-- `test_figma_secrets_boundary.py`: local-path, token-material, and runtime
-  import boundaries
-
-Run from the repository root:
-
-```bash
-python3 -B -m unittest discover -s tests -p 'test_figma*.py'
-```
-
-Every offline test must pass without a token or Figma network access. New fetch
-behavior must go through the existing network mocks.
+The JSON fixtures in `tests/fixtures/` capture output from the previous
+reference implementation using synthetic inputs. The Rust test compares every
+summary field for visual fidelity, the component catalog, asset deduplication
+and component blueprints. The visual fixture covers visibility, transforms,
+effects, gradients, variables and text runs.
 
 ## 2. Bundle Validator
 
 The Rust `validate` command reads `design-summary.json` and checks schema
 invariants and fidelity coverage. The offline tests cover ordering, visibility
 exclusions, coverage deduplication and exit status, including JSON and UTF-8
-errors. The reference tests compare report text and diagnostics.
+errors. The test suite also checks malformed JSON diagnostics and frame-scale mismatches.
 
 ```text
 ./moru-figma-handoff validate "<bundle>/summary/design-summary.json"

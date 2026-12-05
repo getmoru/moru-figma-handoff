@@ -1,0 +1,1226 @@
+{
+  "input": {
+    "file_key": "FILE123",
+    "start_node_id": "1:1",
+    "source_url": "https://figma.com/design/FILE123/x?node-id=1-1",
+    "flow_edges": [
+      {
+        "fromNodeId": "1:8",
+        "fromName": "CTA",
+        "toNodeId": "1:1"
+      },
+      {
+        "fromNodeId": "1:9",
+        "fromName": "HiddenFilter",
+        "toNodeId": "1:1"
+      }
+    ],
+    "image_paths": {},
+    "named_styles": {
+      "meta": {
+        "styles": [
+          {
+            "style_type": "FILL",
+            "node_id": "20-1",
+            "name": "Brand",
+            "key": "brand"
+          },
+          {
+            "style_type": "TEXT",
+            "node_id": "20:2",
+            "name": "Heading"
+          },
+          {
+            "style_type": "EFFECT",
+            "node_id": "20:3",
+            "name": "Shadow"
+          }
+        ]
+      }
+    },
+    "style_node_details": {
+      "20:1": {
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 0,
+              "b": 0
+            }
+          }
+        ]
+      },
+      "20:2": {
+        "style": {
+          "fontFamily": "Inter",
+          "fontSize": 16
+        }
+      },
+      "20:3": {
+        "effects": [
+          {
+            "type": "LAYER_BLUR",
+            "radius": 4.5
+          }
+        ]
+      }
+    },
+    "variables": {
+      "meta": {
+        "variableCollections": {
+          "colors": {
+            "id": "colors",
+            "name": "Colors",
+            "modes": [
+              {
+                "modeId": "mode",
+                "name": "Default"
+              }
+            ],
+            "defaultModeId": "mode"
+          }
+        },
+        "variables": {
+          "var-primary": {
+            "id": "var-primary",
+            "name": "Primary",
+            "resolvedType": "COLOR",
+            "variableCollectionId": "colors",
+            "valuesByMode": {
+              "mode": {
+                "r": 0,
+                "g": 1,
+                "b": 0,
+                "a": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "file_styles": {},
+    "warnings": [
+      "native parity fixture"
+    ],
+    "generated_at": "2026-12-05T00:00:00+00:00",
+    "documents": {
+      "1:1": {
+        "id": "1:1",
+        "name": "Screen",
+        "type": "FRAME",
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 375,
+          "height": 812
+        },
+        "layoutMode": "VERTICAL",
+        "counterAxisAlignContent": "AUTO",
+        "clipsContent": true,
+        "children": [
+          {
+            "id": "1:2",
+            "name": "Title",
+            "type": "TEXT",
+            "characters": "Hello",
+            "characterStyleOverrides": [
+              0,
+              1,
+              1,
+              0
+            ],
+            "styleOverrideTable": {
+              "1": {
+                "fontWeight": 400
+              }
+            },
+            "style": {
+              "fontFamily": "Pretendard",
+              "fontPostScriptName": "Pretendard-Bold",
+              "fontWeight": 700,
+              "fontSize": 20,
+              "italic": true,
+              "lineHeightPercentFontSize": 140,
+              "lineHeightUnit": "FONT_SIZE_%",
+              "letterSpacing": -0.4,
+              "letterSpacingUnit": "PERCENT",
+              "textAlignHorizontal": "CENTER",
+              "textAlignVertical": "TOP",
+              "textAutoResize": "HEIGHT"
+            },
+            "fills": [
+              {
+                "type": "SOLID",
+                "color": {
+                  "r": 1,
+                  "g": 1,
+                  "b": 1,
+                  "a": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "1:3",
+            "name": "Overlay",
+            "type": "RECTANGLE",
+            "opacity": 0.35,
+            "blendMode": "MULTIPLY",
+            "isMask": false,
+            "rotation": 3.14,
+            "size": {
+              "x": 100,
+              "y": 50
+            },
+            "relativeTransform": [
+              [
+                1,
+                0,
+                10
+              ],
+              [
+                0,
+                1,
+                20
+              ]
+            ],
+            "strokeWeight": 0.99,
+            "strokeAlign": "INSIDE",
+            "individualStrokeWeights": {
+              "top": 1,
+              "right": 0,
+              "bottom": 0.5,
+              "left": 0
+            },
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 50
+            },
+            "absoluteRenderBounds": {
+              "x": -4,
+              "y": -4,
+              "width": 108,
+              "height": 58
+            },
+            "fills": [
+              {
+                "type": "SOLID",
+                "opacity": 0.8,
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 0,
+                  "a": 1
+                }
+              }
+            ],
+            "strokes": [
+              {
+                "type": "SOLID",
+                "color": {
+                  "r": 0.5,
+                  "g": 0.5,
+                  "b": 0.5,
+                  "a": 1
+                }
+              }
+            ],
+            "effects": [
+              {
+                "type": "DROP_SHADOW",
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 0,
+                  "a": 0.25
+                },
+                "offset": {
+                  "x": 0,
+                  "y": 2
+                },
+                "radius": 8,
+                "spread": 0,
+                "visible": true
+              }
+            ]
+          },
+          {
+            "id": "1:4",
+            "name": "Avatar",
+            "type": "RECTANGLE",
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 32,
+              "height": 32
+            },
+            "fills": [
+              {
+                "type": "IMAGE",
+                "imageRef": "abc123"
+              }
+            ]
+          },
+          {
+            "id": "1:5",
+            "name": "Gradient",
+            "type": "RECTANGLE",
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 100
+            },
+            "fills": [
+              {
+                "type": "GRADIENT_LINEAR",
+                "gradientHandlePositions": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 1
+                  }
+                ],
+                "gradientStops": [
+                  {
+                    "position": 0,
+                    "color": {
+                      "r": 1,
+                      "g": 0,
+                      "b": 0,
+                      "a": 1
+                    }
+                  },
+                  {
+                    "position": 1,
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 1,
+                      "a": 1
+                    }
+                  }
+                ]
+              }
+            ],
+            "strokes": [
+              {
+                "type": "GRADIENT_LINEAR",
+                "gradientHandlePositions": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 1
+                  }
+                ],
+                "gradientStops": [
+                  {
+                    "position": 0,
+                    "color": {
+                      "r": 1,
+                      "g": 1,
+                      "b": 1,
+                      "a": 0.45
+                    }
+                  },
+                  {
+                    "position": 1,
+                    "color": {
+                      "r": 1,
+                      "g": 1,
+                      "b": 1,
+                      "a": 0.05
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1:6",
+            "name": "IconBox",
+            "type": "INSTANCE",
+            "children": [
+              {
+                "id": "1:7",
+                "name": "IconLeaf",
+                "type": "VECTOR",
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0,
+                      "a": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1:9",
+            "name": "HiddenFilter",
+            "type": "INSTANCE",
+            "componentId": "90:900",
+            "visible": false,
+            "interactions": [
+              {
+                "trigger": {
+                  "type": "ON_CLICK"
+                },
+                "actions": [
+                  {
+                    "type": "NODE",
+                    "destinationId": "1:1"
+                  }
+                ]
+              }
+            ],
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 20
+            },
+            "children": [
+              {
+                "id": "1:10",
+                "name": "HiddenFilterGlyph",
+                "type": "VECTOR",
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "color": {
+                      "r": 1,
+                      "g": 0,
+                      "b": 0,
+                      "a": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1:11",
+            "name": "TransparentAction",
+            "type": "FRAME",
+            "opacity": 0,
+            "children": [
+              {
+                "id": "1:12",
+                "name": "TransparentActionGlyph",
+                "type": "VECTOR",
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "color": {
+                      "r": 1,
+                      "g": 1,
+                      "b": 0,
+                      "a": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1:8",
+            "name": "CTA",
+            "type": "RECTANGLE",
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 200,
+              "height": 48
+            },
+            "fills": [
+              {
+                "type": "SOLID",
+                "color": {
+                  "r": 0,
+                  "g": 1,
+                  "b": 0,
+                  "a": 1
+                },
+                "boundVariables": {
+                  "color": {
+                    "id": "var-primary"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "component_index": {}
+  },
+  "expected": {
+    "schemaVersion": 4,
+    "meta": {
+      "generatedAt": "2026-12-05T00:00:00+00:00",
+      "fileKey": "FILE123",
+      "startNodeId": "1:1",
+      "sourceUrl": "https://figma.com/design/FILE123/x?node-id=1-1"
+    },
+    "screens": [
+      {
+        "id": "1:1",
+        "name": "Screen",
+        "type": "FRAME",
+        "width": 375,
+        "height": 812,
+        "imagePath": null
+      }
+    ],
+    "flowEdges": [
+      {
+        "fromNodeId": "1:8",
+        "fromName": "CTA",
+        "toNodeId": "1:1",
+        "toName": "Screen"
+      }
+    ],
+    "flowInteractions": [],
+    "designTokens": {
+      "colorStyles": [
+        {
+          "key": "brand",
+          "name": "Brand",
+          "description": "",
+          "nodeId": "20:1",
+          "hexValues": [
+            "#FF0000"
+          ],
+          "gradientValues": []
+        }
+      ],
+      "textStyles": [
+        {
+          "key": "",
+          "name": "Heading",
+          "description": "",
+          "nodeId": "20:2",
+          "fontFamily": "Inter",
+          "fontPostScriptName": null,
+          "fontWeight": null,
+          "fontSize": 16,
+          "italic": null,
+          "lineHeightPx": null,
+          "lineHeightPercent": null,
+          "lineHeightPercentFontSize": null,
+          "lineHeightUnit": null,
+          "letterSpacing": null,
+          "letterSpacingUnit": null,
+          "paragraphSpacing": null,
+          "textCase": null,
+          "textAlignHorizontal": null,
+          "textAlignVertical": null,
+          "textAutoResize": null,
+          "textDecoration": null,
+          "textTruncation": null,
+          "maxLines": null
+        }
+      ],
+      "effectStyles": [
+        {
+          "key": "",
+          "name": "Shadow",
+          "description": "",
+          "nodeId": "20:3",
+          "effects": [
+            {
+              "type": "LAYER_BLUR",
+              "radius": 4.5
+            }
+          ]
+        }
+      ],
+      "variables": {
+        "collections": [
+          {
+            "id": "colors",
+            "name": "Colors",
+            "modes": [
+              {
+                "modeId": "mode",
+                "name": "Default"
+              }
+            ],
+            "defaultModeId": "mode"
+          }
+        ],
+        "variables": [
+          {
+            "id": "var-primary",
+            "name": "Primary",
+            "resolvedType": "COLOR",
+            "collectionId": "colors",
+            "valuesByMode": {
+              "mode": {
+                "hex": "#00FF00",
+                "raw": {
+                  "r": 0,
+                  "g": 1,
+                  "b": 0,
+                  "a": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "referencedStyles": {
+      "colorStyles": [],
+      "textStyles": [],
+      "effectStyles": []
+    },
+    "components": [],
+    "componentBlueprints": [],
+    "colors": [
+      {
+        "hex": "#FFFFFF",
+        "count": 1,
+        "sources": [
+          "Title (fills)"
+        ],
+        "boundVariableNames": [],
+        "boundVariableIds": []
+      },
+      {
+        "hex": "#000000CC",
+        "count": 1,
+        "sources": [
+          "Overlay (fills)"
+        ],
+        "boundVariableNames": [],
+        "boundVariableIds": []
+      },
+      {
+        "hex": "#808080",
+        "count": 1,
+        "sources": [
+          "Overlay (strokes)"
+        ],
+        "boundVariableNames": [],
+        "boundVariableIds": []
+      },
+      {
+        "hex": "#000000",
+        "count": 1,
+        "sources": [
+          "IconLeaf (fills)"
+        ],
+        "boundVariableNames": [],
+        "boundVariableIds": []
+      },
+      {
+        "hex": "#00FF00",
+        "count": 1,
+        "sources": [
+          "CTA (fills)"
+        ],
+        "boundVariableNames": [
+          "Colors/Primary"
+        ],
+        "boundVariableIds": [
+          "var-primary"
+        ]
+      }
+    ],
+    "gradients": [
+      {
+        "type": "GRADIENT_LINEAR",
+        "stops": [
+          {
+            "position": 0,
+            "hex": "#FF0000"
+          },
+          {
+            "position": 1,
+            "hex": "#0000FF"
+          }
+        ],
+        "handlePositions": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ],
+        "angleDegrees": 135,
+        "count": 1,
+        "sources": [
+          "Gradient (fills)"
+        ]
+      },
+      {
+        "type": "GRADIENT_LINEAR",
+        "stops": [
+          {
+            "position": 0,
+            "hex": "#FFFFFF73"
+          },
+          {
+            "position": 1,
+            "hex": "#FFFFFF0D"
+          }
+        ],
+        "handlePositions": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ],
+        "angleDegrees": 135,
+        "count": 1,
+        "sources": [
+          "Gradient (strokes)"
+        ]
+      }
+    ],
+    "textStyles": [
+      {
+        "fontFamily": "Pretendard",
+        "fontPostScriptName": "Pretendard-Bold",
+        "fontWeight": 700,
+        "fontSize": 20,
+        "italic": true,
+        "lineHeightPx": null,
+        "lineHeightPercent": null,
+        "lineHeightPercentFontSize": 140,
+        "lineHeightUnit": "FONT_SIZE_%",
+        "letterSpacing": -0.4,
+        "letterSpacingUnit": "PERCENT",
+        "paragraphSpacing": null,
+        "textCase": null,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "textAutoResize": "HEIGHT",
+        "textDecoration": null,
+        "textTruncation": null,
+        "maxLines": null,
+        "count": 1,
+        "samples": [
+          "Hello"
+        ]
+      },
+      {
+        "fontFamily": "Pretendard",
+        "fontPostScriptName": "Pretendard-Bold",
+        "fontWeight": 400,
+        "fontSize": 20,
+        "italic": true,
+        "lineHeightPx": null,
+        "lineHeightPercent": null,
+        "lineHeightPercentFontSize": 140,
+        "lineHeightUnit": "FONT_SIZE_%",
+        "letterSpacing": -0.4,
+        "letterSpacingUnit": "PERCENT",
+        "paragraphSpacing": null,
+        "textCase": null,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "textAutoResize": "HEIGHT",
+        "textDecoration": null,
+        "textTruncation": null,
+        "maxLines": null,
+        "count": 1,
+        "samples": [
+          "Hello"
+        ]
+      }
+    ],
+    "textRuns": [
+      {
+        "nodeId": "1:2",
+        "nodeName": "Title",
+        "range": {
+          "start": 1,
+          "end": 3
+        },
+        "text": "el",
+        "overrideId": "1",
+        "resolvedStyle": {
+          "fontFamily": "Pretendard",
+          "fontPostScriptName": "Pretendard-Bold",
+          "fontWeight": 400,
+          "fontSize": 20,
+          "italic": true,
+          "lineHeightPx": null,
+          "lineHeightPercent": null,
+          "lineHeightPercentFontSize": 140,
+          "lineHeightUnit": "FONT_SIZE_%",
+          "letterSpacing": -0.4,
+          "letterSpacingUnit": "PERCENT",
+          "paragraphSpacing": null,
+          "textCase": null,
+          "textAlignHorizontal": "CENTER",
+          "textAlignVertical": "TOP",
+          "textAutoResize": "HEIGHT",
+          "textDecoration": null,
+          "textTruncation": null,
+          "maxLines": null
+        }
+      }
+    ],
+    "effects": [
+      {
+        "type": "DROP_SHADOW",
+        "color": "#00000040",
+        "offsetX": 0,
+        "offsetY": 2,
+        "radius": 8,
+        "spread": 0,
+        "count": 1,
+        "sources": [
+          "Overlay"
+        ]
+      }
+    ],
+    "layoutMetrics": {
+      "layoutMode": [
+        {
+          "value": "VERTICAL",
+          "count": 1
+        }
+      ],
+      "counterAxisAlignContent": [
+        {
+          "value": "AUTO",
+          "count": 1
+        }
+      ]
+    },
+    "layoutNodes": [
+      {
+        "id": "1:1",
+        "name": "Screen",
+        "type": "FRAME",
+        "parentId": null,
+        "depth": 0,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 375,
+          "height": 812
+        },
+        "layoutMode": "VERTICAL",
+        "counterAxisAlignContent": "AUTO",
+        "clipsContent": true
+      },
+      {
+        "id": "1:2",
+        "name": "Title",
+        "type": "TEXT",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "hex": "#FFFFFF"
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:3",
+        "name": "Overlay",
+        "type": "RECTANGLE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 50
+        },
+        "absoluteRenderBounds": {
+          "x": -4,
+          "y": -4,
+          "width": 108,
+          "height": 58
+        },
+        "opacity": 0.35,
+        "blendMode": "MULTIPLY",
+        "isMask": false,
+        "rotation": 3.14,
+        "relativeTransform": [
+          [
+            1,
+            0,
+            10
+          ],
+          [
+            0,
+            1,
+            20
+          ]
+        ],
+        "size": {
+          "x": 100,
+          "y": 50
+        },
+        "strokeWeight": 0.99,
+        "strokeAlign": "INSIDE",
+        "individualStrokeWeights": {
+          "top": 1,
+          "right": 0,
+          "bottom": 0.5,
+          "left": 0
+        },
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "opacity": 0.8,
+              "hex": "#000000CC"
+            }
+          ],
+          "strokes": [
+            {
+              "type": "SOLID",
+              "hex": "#808080"
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:4",
+        "name": "Avatar",
+        "type": "RECTANGLE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 32,
+          "height": 32
+        },
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "IMAGE",
+              "imageRef": "abc123"
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:5",
+        "name": "Gradient",
+        "type": "RECTANGLE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 100
+        },
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "GRADIENT_LINEAR",
+              "gradient": {
+                "type": "GRADIENT_LINEAR",
+                "stops": [
+                  {
+                    "position": 0,
+                    "hex": "#FF0000"
+                  },
+                  {
+                    "position": 1,
+                    "hex": "#0000FF"
+                  }
+                ],
+                "handlePositions": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 1
+                  }
+                ],
+                "angleDegrees": 135
+              }
+            }
+          ],
+          "strokes": [
+            {
+              "type": "GRADIENT_LINEAR",
+              "gradient": {
+                "type": "GRADIENT_LINEAR",
+                "stops": [
+                  {
+                    "position": 0,
+                    "hex": "#FFFFFF73"
+                  },
+                  {
+                    "position": 1,
+                    "hex": "#FFFFFF0D"
+                  }
+                ],
+                "handlePositions": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 1
+                  }
+                ],
+                "angleDegrees": 135
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:6",
+        "name": "IconBox",
+        "type": "INSTANCE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true
+      },
+      {
+        "id": "1:7",
+        "name": "IconLeaf",
+        "type": "VECTOR",
+        "parentId": "1:6",
+        "depth": 2,
+        "effectiveVisible": true,
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "hex": "#000000"
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:9",
+        "name": "HiddenFilter",
+        "type": "INSTANCE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": false,
+        "visibilityReasons": [
+          "self.visible=false"
+        ],
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 20
+        },
+        "visible": false,
+        "componentId": "90:900"
+      },
+      {
+        "id": "1:10",
+        "name": "HiddenFilterGlyph",
+        "type": "VECTOR",
+        "parentId": "1:9",
+        "depth": 2,
+        "effectiveVisible": false,
+        "visibilityReasons": [
+          "ancestor:1:9.visible=false"
+        ],
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "hex": "#FF0000"
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:11",
+        "name": "TransparentAction",
+        "type": "FRAME",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": false,
+        "visibilityReasons": [
+          "self.opacity=0"
+        ],
+        "opacity": 0
+      },
+      {
+        "id": "1:12",
+        "name": "TransparentActionGlyph",
+        "type": "VECTOR",
+        "parentId": "1:11",
+        "depth": 2,
+        "effectiveVisible": false,
+        "visibilityReasons": [
+          "ancestor:1:11.opacity=0"
+        ],
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "hex": "#FFFF00"
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:8",
+        "name": "CTA",
+        "type": "RECTANGLE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 200,
+          "height": 48
+        },
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "hex": "#00FF00"
+            }
+          ]
+        }
+      }
+    ],
+    "implementationInventory": {
+      "renderedNodeIds": [
+        "1:1",
+        "1:2",
+        "1:3",
+        "1:4",
+        "1:5",
+        "1:6",
+        "1:7",
+        "1:8"
+      ],
+      "excludedNodes": [
+        {
+          "id": "1:9",
+          "name": "HiddenFilter",
+          "type": "INSTANCE",
+          "reasons": [
+            "self.visible=false"
+          ]
+        },
+        {
+          "id": "1:10",
+          "name": "HiddenFilterGlyph",
+          "type": "VECTOR",
+          "reasons": [
+            "ancestor:1:9.visible=false"
+          ]
+        },
+        {
+          "id": "1:11",
+          "name": "TransparentAction",
+          "type": "FRAME",
+          "reasons": [
+            "self.opacity=0"
+          ]
+        },
+        {
+          "id": "1:12",
+          "name": "TransparentActionGlyph",
+          "type": "VECTOR",
+          "reasons": [
+            "ancestor:1:11.opacity=0"
+          ]
+        }
+      ]
+    },
+    "assetCandidates": [
+      {
+        "id": "1:4",
+        "name": "Avatar",
+        "type": "RECTANGLE",
+        "exportSettings": [],
+        "imageRefs": [
+          "abc123"
+        ],
+        "dedupKey": "img:abc123"
+      },
+      {
+        "id": "1:7",
+        "name": "IconLeaf",
+        "type": "VECTOR",
+        "exportSettings": [],
+        "imageRefs": [],
+        "dedupKey": "vec:beb089217e273d111c5c25c7e3e61edb900765ff",
+        "renderFallbackIds": [
+          {
+            "id": "1:6",
+            "name": "IconBox"
+          }
+        ]
+      }
+    ],
+    "assetInventory": [
+      {
+        "dedupKey": "img:abc123",
+        "name": "Avatar",
+        "type": "RECTANGLE",
+        "usageCount": 1,
+        "nodeIds": [
+          "1:4"
+        ],
+        "nameUnclear": false,
+        "imageRefs": [
+          "abc123"
+        ]
+      },
+      {
+        "dedupKey": "vec:beb089217e273d111c5c25c7e3e61edb900765ff",
+        "name": "IconLeaf",
+        "type": "VECTOR",
+        "usageCount": 1,
+        "nodeIds": [
+          "1:7"
+        ],
+        "nameUnclear": false
+      }
+    ],
+    "warnings": [
+      "native parity fixture"
+    ]
+  }
+}

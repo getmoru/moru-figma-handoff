@@ -1,0 +1,362 @@
+{
+  "input": {
+    "file_key": "FILE123",
+    "start_node_id": "1:1",
+    "source_url": null,
+    "flow_edges": [],
+    "image_paths": {},
+    "named_styles": {},
+    "style_node_details": {},
+    "variables": {},
+    "file_styles": {},
+    "warnings": [],
+    "component_index": {
+      "components": {
+        "40:400": {
+          "name": "Icon/Search"
+        }
+      },
+      "componentSets": {}
+    },
+    "generated_at": "2026-12-05T00:00:00+00:00",
+    "documents": {
+      "1:1": {
+        "id": "1:1",
+        "name": "Screen",
+        "type": "FRAME",
+        "children": [
+          {
+            "id": "1:10",
+            "name": "SearchButton",
+            "type": "INSTANCE",
+            "componentId": "40:400",
+            "children": [
+              {
+                "id": "1:11",
+                "name": "Vector",
+                "type": "VECTOR",
+                "size": {
+                  "x": 24,
+                  "y": 24
+                },
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0,
+                      "a": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1:20",
+            "name": "SearchButton",
+            "type": "INSTANCE",
+            "componentId": "40:400",
+            "children": [
+              {
+                "id": "1:21",
+                "name": "Vector",
+                "type": "VECTOR",
+                "size": {
+                  "x": 24,
+                  "y": 24
+                },
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0,
+                      "a": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "1:30",
+            "name": "Logo",
+            "type": "VECTOR",
+            "size": {
+              "x": 24,
+              "y": 24
+            },
+            "fills": [
+              {
+                "type": "SOLID",
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 1,
+                  "a": 1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "schemaVersion": 4,
+    "meta": {
+      "generatedAt": "2026-12-05T00:00:00+00:00",
+      "fileKey": "FILE123",
+      "startNodeId": "1:1",
+      "sourceUrl": null
+    },
+    "screens": [
+      {
+        "id": "1:1",
+        "name": "Screen",
+        "type": "FRAME",
+        "width": null,
+        "height": null,
+        "imagePath": null
+      }
+    ],
+    "flowEdges": [],
+    "flowInteractions": [],
+    "designTokens": {
+      "colorStyles": [],
+      "textStyles": [],
+      "effectStyles": [],
+      "variables": {
+        "collections": [],
+        "variables": []
+      }
+    },
+    "referencedStyles": {
+      "colorStyles": [],
+      "textStyles": [],
+      "effectStyles": []
+    },
+    "components": [
+      {
+        "componentId": "40:400",
+        "name": "Icon/Search",
+        "usageCount": 2,
+        "usedInScreens": [
+          "1:1"
+        ],
+        "instanceNodeIds": [
+          "1:10",
+          "1:20"
+        ]
+      }
+    ],
+    "componentBlueprints": [
+      {
+        "componentId": "40:400",
+        "name": "Icon/Search",
+        "usageCount": 2,
+        "representativeInstanceId": "1:10",
+        "structure": [
+          {
+            "name": "Vector",
+            "type": "VECTOR",
+            "depth": 1,
+            "assetDedupKey": "vec:f220aa58e1778326777342d4de5289699427d225"
+          }
+        ]
+      }
+    ],
+    "colors": [
+      {
+        "hex": "#000000",
+        "count": 2,
+        "sources": [
+          "Vector (fills)"
+        ],
+        "boundVariableNames": [],
+        "boundVariableIds": []
+      },
+      {
+        "hex": "#0000FF",
+        "count": 1,
+        "sources": [
+          "Logo (fills)"
+        ],
+        "boundVariableNames": [],
+        "boundVariableIds": []
+      }
+    ],
+    "gradients": [],
+    "textStyles": [],
+    "textRuns": [],
+    "effects": [],
+    "layoutMetrics": {},
+    "layoutNodes": [
+      {
+        "id": "1:1",
+        "name": "Screen",
+        "type": "FRAME",
+        "parentId": null,
+        "depth": 0,
+        "effectiveVisible": true
+      },
+      {
+        "id": "1:10",
+        "name": "SearchButton",
+        "type": "INSTANCE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "componentId": "40:400"
+      },
+      {
+        "id": "1:11",
+        "name": "Vector",
+        "type": "VECTOR",
+        "parentId": "1:10",
+        "depth": 2,
+        "effectiveVisible": true,
+        "size": {
+          "x": 24,
+          "y": 24
+        },
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "hex": "#000000"
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:20",
+        "name": "SearchButton",
+        "type": "INSTANCE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "componentId": "40:400"
+      },
+      {
+        "id": "1:21",
+        "name": "Vector",
+        "type": "VECTOR",
+        "parentId": "1:20",
+        "depth": 2,
+        "effectiveVisible": true,
+        "size": {
+          "x": 24,
+          "y": 24
+        },
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "hex": "#000000"
+            }
+          ]
+        }
+      },
+      {
+        "id": "1:30",
+        "name": "Logo",
+        "type": "VECTOR",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "size": {
+          "x": 24,
+          "y": 24
+        },
+        "renderedPaints": {
+          "fills": [
+            {
+              "type": "SOLID",
+              "hex": "#0000FF"
+            }
+          ]
+        }
+      }
+    ],
+    "implementationInventory": {
+      "renderedNodeIds": [
+        "1:1",
+        "1:10",
+        "1:11",
+        "1:20",
+        "1:21",
+        "1:30"
+      ],
+      "excludedNodes": []
+    },
+    "assetCandidates": [
+      {
+        "id": "1:11",
+        "name": "Vector",
+        "type": "VECTOR",
+        "exportSettings": [],
+        "imageRefs": [],
+        "dedupKey": "vec:f220aa58e1778326777342d4de5289699427d225",
+        "renderFallbackIds": [
+          {
+            "id": "1:10",
+            "name": "SearchButton"
+          }
+        ],
+        "nearestComponentName": "Icon/Search"
+      },
+      {
+        "id": "1:21",
+        "name": "Vector",
+        "type": "VECTOR",
+        "exportSettings": [],
+        "imageRefs": [],
+        "dedupKey": "vec:f220aa58e1778326777342d4de5289699427d225",
+        "renderFallbackIds": [
+          {
+            "id": "1:20",
+            "name": "SearchButton"
+          }
+        ],
+        "nearestComponentName": "Icon/Search"
+      },
+      {
+        "id": "1:30",
+        "name": "Logo",
+        "type": "VECTOR",
+        "exportSettings": [],
+        "imageRefs": [],
+        "dedupKey": "vec:b7f9410de99a9ec6622f8c341fa6ca9f24104fab"
+      }
+    ],
+    "assetInventory": [
+      {
+        "dedupKey": "vec:f220aa58e1778326777342d4de5289699427d225",
+        "name": "Icon/Search",
+        "type": "VECTOR",
+        "usageCount": 2,
+        "nodeIds": [
+          "1:11",
+          "1:21"
+        ],
+        "nameUnclear": true,
+        "nearestComponentName": "Icon/Search"
+      },
+      {
+        "dedupKey": "vec:b7f9410de99a9ec6622f8c341fa6ca9f24104fab",
+        "name": "Logo",
+        "type": "VECTOR",
+        "usageCount": 1,
+        "nodeIds": [
+          "1:30"
+        ],
+        "nameUnclear": false
+      }
+    ],
+    "warnings": []
+  }
+}

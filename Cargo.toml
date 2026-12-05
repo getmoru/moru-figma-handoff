@@ -3,7 +3,7 @@ name = "moru-figma-handoff"
 version = "0.1.0"
 edition = "2021"
 publish = false
-include = ["Cargo.toml", "Cargo.lock", "README.md", "VERSION", "moru-figma-handoff", "src/**", "tests/native_cli.rs"]
+include = ["Cargo.toml", "Cargo.lock", "README.md", "VERSION", "moru-figma-handoff", "src/**", "tests/native_cli.rs", "tests/fixtures/*.json"]
 
 [[bin]]
 name = "moru-figma-handoff-native"

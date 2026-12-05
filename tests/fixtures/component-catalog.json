@@ -1,0 +1,387 @@
+{
+  "input": {
+    "file_key": "FILE123",
+    "start_node_id": "1:1",
+    "source_url": null,
+    "flow_edges": [],
+    "image_paths": {},
+    "named_styles": {},
+    "style_node_details": {},
+    "variables": {},
+    "file_styles": {},
+    "warnings": [],
+    "component_index": {
+      "components": {
+        "10:100": {
+          "name": "Card/가로형",
+          "componentSetId": "10:1",
+          "remote": false
+        },
+        "20:200": {
+          "name": "Chip",
+          "remote": true,
+          "description": "선택 칩"
+        }
+      },
+      "componentSets": {
+        "10:1": {
+          "name": "Card"
+        }
+      }
+    },
+    "generated_at": "2026-12-05T00:00:00+00:00",
+    "documents": {
+      "1:1": {
+        "id": "1:1",
+        "name": "ScreenA",
+        "type": "FRAME",
+        "children": [
+          {
+            "id": "1:10",
+            "name": "Card",
+            "type": "INSTANCE",
+            "componentId": "10:100",
+            "componentProperties": {
+              "type": {
+                "value": "가로형",
+                "type": "VARIANT"
+              },
+              "label": {
+                "value": "x",
+                "type": "TEXT"
+              }
+            },
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 40
+            }
+          },
+          {
+            "id": "1:11",
+            "name": "Card",
+            "type": "INSTANCE",
+            "componentId": "10:100",
+            "componentProperties": {
+              "type": {
+                "value": "가로형",
+                "type": "VARIANT"
+              },
+              "label": {
+                "value": "x",
+                "type": "TEXT"
+              }
+            },
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 40
+            }
+          },
+          {
+            "id": "1:12",
+            "name": "Chip",
+            "type": "INSTANCE",
+            "componentId": "20:200",
+            "componentProperties": {
+              "type": {
+                "value": "on",
+                "type": "VARIANT"
+              },
+              "label": {
+                "value": "x",
+                "type": "TEXT"
+              }
+            },
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 40
+            }
+          }
+        ]
+      },
+      "2:1": {
+        "id": "2:1",
+        "name": "ScreenB",
+        "type": "FRAME",
+        "children": [
+          {
+            "id": "2:10",
+            "name": "Card",
+            "type": "INSTANCE",
+            "componentId": "10-100",
+            "componentProperties": {
+              "type": {
+                "value": "세로형",
+                "type": "VARIANT"
+              },
+              "label": {
+                "value": "x",
+                "type": "TEXT"
+              }
+            },
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 40
+            }
+          },
+          {
+            "id": "2:11",
+            "name": "Weird Vector",
+            "type": "INSTANCE",
+            "componentId": "30:300",
+            "absoluteBoundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 20,
+              "height": 20
+            }
+          },
+          {
+            "id": "2:12",
+            "name": "Detached",
+            "type": "INSTANCE"
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "schemaVersion": 4,
+    "meta": {
+      "generatedAt": "2026-12-05T00:00:00+00:00",
+      "fileKey": "FILE123",
+      "startNodeId": "1:1",
+      "sourceUrl": null
+    },
+    "screens": [
+      {
+        "id": "1:1",
+        "name": "ScreenA",
+        "type": "FRAME",
+        "width": null,
+        "height": null,
+        "imagePath": null
+      },
+      {
+        "id": "2:1",
+        "name": "ScreenB",
+        "type": "FRAME",
+        "width": null,
+        "height": null,
+        "imagePath": null
+      }
+    ],
+    "flowEdges": [],
+    "flowInteractions": [],
+    "designTokens": {
+      "colorStyles": [],
+      "textStyles": [],
+      "effectStyles": [],
+      "variables": {
+        "collections": [],
+        "variables": []
+      }
+    },
+    "referencedStyles": {
+      "colorStyles": [],
+      "textStyles": [],
+      "effectStyles": []
+    },
+    "components": [
+      {
+        "componentId": "10:100",
+        "name": "Card/가로형",
+        "usageCount": 3,
+        "usedInScreens": [
+          "1:1",
+          "2:1"
+        ],
+        "instanceNodeIds": [
+          "1:10",
+          "1:11",
+          "2:10"
+        ],
+        "componentSetId": "10:1",
+        "componentSetName": "Card",
+        "variantProperties": {
+          "type": "가로형"
+        },
+        "remote": false
+      },
+      {
+        "componentId": "20:200",
+        "name": "Chip",
+        "usageCount": 1,
+        "usedInScreens": [
+          "1:1"
+        ],
+        "instanceNodeIds": [
+          "1:12"
+        ],
+        "variantProperties": {
+          "type": "on"
+        },
+        "description": "선택 칩",
+        "remote": true
+      },
+      {
+        "componentId": "30:300",
+        "name": "Weird Vector",
+        "usageCount": 1,
+        "usedInScreens": [
+          "2:1"
+        ],
+        "instanceNodeIds": [
+          "2:11"
+        ]
+      }
+    ],
+    "componentBlueprints": [],
+    "colors": [],
+    "gradients": [],
+    "textStyles": [],
+    "textRuns": [],
+    "effects": [],
+    "layoutMetrics": {},
+    "layoutNodes": [
+      {
+        "id": "1:1",
+        "name": "ScreenA",
+        "type": "FRAME",
+        "parentId": null,
+        "depth": 0,
+        "effectiveVisible": true
+      },
+      {
+        "id": "1:10",
+        "name": "Card",
+        "type": "INSTANCE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 40
+        },
+        "componentId": "10:100",
+        "componentProperties": {
+          "type": "가로형",
+          "label": "x"
+        }
+      },
+      {
+        "id": "1:11",
+        "name": "Card",
+        "type": "INSTANCE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 40
+        },
+        "componentId": "10:100",
+        "componentProperties": {
+          "type": "가로형",
+          "label": "x"
+        }
+      },
+      {
+        "id": "1:12",
+        "name": "Chip",
+        "type": "INSTANCE",
+        "parentId": "1:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 40
+        },
+        "componentId": "20:200",
+        "componentProperties": {
+          "type": "on",
+          "label": "x"
+        }
+      },
+      {
+        "id": "2:1",
+        "name": "ScreenB",
+        "type": "FRAME",
+        "parentId": null,
+        "depth": 0,
+        "effectiveVisible": true
+      },
+      {
+        "id": "2:10",
+        "name": "Card",
+        "type": "INSTANCE",
+        "parentId": "2:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 40
+        },
+        "componentId": "10:100",
+        "componentProperties": {
+          "type": "세로형",
+          "label": "x"
+        }
+      },
+      {
+        "id": "2:11",
+        "name": "Weird Vector",
+        "type": "INSTANCE",
+        "parentId": "2:1",
+        "depth": 1,
+        "effectiveVisible": true,
+        "absoluteBoundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 20,
+          "height": 20
+        },
+        "componentId": "30:300"
+      },
+      {
+        "id": "2:12",
+        "name": "Detached",
+        "type": "INSTANCE",
+        "parentId": "2:1",
+        "depth": 1,
+        "effectiveVisible": true
+      }
+    ],
+    "implementationInventory": {
+      "renderedNodeIds": [
+        "1:1",
+        "1:10",
+        "1:11",
+        "1:12",
+        "2:1",
+        "2:10",
+        "2:11",
+        "2:12"
+      ],
+      "excludedNodes": []
+    },
+    "assetCandidates": [],
+    "assetInventory": [],
+    "warnings": []
+  }
+}

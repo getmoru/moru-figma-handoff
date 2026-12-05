@@ -9,6 +9,49 @@ use std::{
 const BINARY: &str = env!("CARGO_BIN_EXE_moru-figma-handoff-native");
 
 #[test]
+fn native_summary_matches_reference_bundles() {
+    for (name, fixture) in [
+        (
+            "visual fidelity",
+            include_str!("fixtures/visual-fidelity.json"),
+        ),
+        (
+            "component catalog",
+            include_str!("fixtures/component-catalog.json"),
+        ),
+        (
+            "asset inventory",
+            include_str!("fixtures/asset-inventory.json"),
+        ),
+        (
+            "component blueprints",
+            include_str!("fixtures/component-blueprints.json"),
+        ),
+    ] {
+        let fixture: Value = serde_json::from_str(fixture).unwrap();
+        let mut child = Command::new(BINARY)
+            .arg("--figma-summary")
+            .env_clear()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut input = child.stdin.take().unwrap();
+        serde_json::to_writer(&mut input, &fixture["input"]).unwrap();
+        drop(input);
+        let result = child.wait_with_output().unwrap();
+        assert!(result.status.success(), "{name}: {result:?}");
+        let summary: Value = serde_json::from_slice(&result.stdout).unwrap();
+        let expected = fixture["expected"].as_object().unwrap();
+        assert_eq!(summary.as_object().unwrap().len(), expected.len(), "{name}");
+        for (field, expected) in expected {
+            assert_eq!(&summary[field], expected, "{name}: {field}");
+        }
+    }
+}
+
+#[test]
 fn extract_plan_preserves_target_and_does_not_need_python_or_credentials() {
     let result = Command::new(BINARY)
         .args([

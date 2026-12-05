@@ -36,7 +36,6 @@ Bundles contain an implementation JSON summary, Markdown overview, manifest, and
 
 The optional [agent skill](skills/figma-handoff/SKILL.md) uses the installed CLI.
 Run `cargo test --locked` for the Rust checks, including an offline installation
-fixture with an empty executable search path. The Python reference suite is
-optional and can be run with `python3 -B -m unittest discover -s tests -p 'test_figma_*.py'`.
+fixture with an empty executable search path and four synthetic reference bundles.
 
 Releases use SemVer tags such as `v0.1.0`. Each archive is built from the tagged commit.

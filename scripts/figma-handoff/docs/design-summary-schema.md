@@ -18,7 +18,7 @@ root to identify the structure version (currently `4`).
 ## Common Rules
 
 - **Rounding**: pixel and angle values are rounded to two decimal places by
-  `round_number` in `figma_util.py`; values close to integers are stored as
+  the Rust rounding helper; values close to integers are stored as
   integers. The maximum rounding error is approximately `0.005px`.
 - **Coordinates**: unless stated otherwise, values use the Figma canvas pixel
   coordinate system.
